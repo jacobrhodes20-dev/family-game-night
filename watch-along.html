@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f3d2e">
+<title>Watch Along</title>
+<meta name="claude:search" content="A simple phone game for watching Survivor together. Each player picks castaways for the season, competes in quick reaction, memory and puzzle challenges on their phone when the show's challenges start, and predicts who goes home at tribal council. Scores add up across the season. Like a fantasy reality TV league with party-game mini challenges.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+/* VOICE occasion, a family game night
+   IDEA a torch trail: the three moments of every episode light up in order
+   PICTURE the episode's moment buttons and the live challenge, big on the phone
+   COLOUR jungle green ground, sand panels, torch orange accent, tribe yellow and purple
+   TYPE Archivo Black display + Archivo text
+   LAYOUT one phone column: header, moments, active challenge, prediction, scores */
+:root{color-scheme:dark;--bg:#0f3d2e;--bg2:#165a43;--bg3:#1d6b50;--ink:#f6ecd6;--torch:#ff7a2f;--torch2:#ffb347;--bad:#d9412b;--good:#7ddc8f;--mute:color-mix(in oklab,var(--ink) 68%,var(--bg))}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#08241b;--bg2:#0f3a2c;--bg3:#16483a}}
+:root[data-theme=dark]{--bg:#08241b;--bg2:#0f3a2c;--bg3:#16483a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{padding-block:16px 40px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:640px;margin:0 auto}
+h1,h2,.disp{font-family:"Archivo Black",Archivo,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(38px,10vw,58px)}
+h2{font-size:22px;margin-bottom:10px}
+h3{font-size:18px;margin:16px 0 6px}
+p{margin:0 0 10px}
+.mute{color:var(--mute)}
+button{font:700 16px Archivo,sans-serif;border:0;border-radius:12px;padding:12px 18px;min-height:48px;cursor:pointer;background:var(--torch);color:#2a1205}
+button.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px color-mix(in oklab,var(--ink) 40%,transparent)}
+button.small{min-height:38px;padding:6px 12px;font-size:14px}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--torch2);outline-offset:2px}
+input{font:16px Archivo,sans-serif;padding:12px 14px;border-radius:10px;border:2px solid color-mix(in oklab,var(--ink) 35%,transparent);background:var(--bg2);color:var(--ink);width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.panel{background:var(--bg2);border-radius:18px;padding:16px;margin-bottom:12px}
+.hot{background:var(--torch);color:#2a1205}
+.hot .mute,.hot .status{color:#5a2a10}
+.landing{min-height:100%;display:grid;place-items:center}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.score{font-family:"Archivo Black";font-size:30px;color:var(--torch2);text-align:right;line-height:1}
+.moments{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px;margin-bottom:12px}
+.moments button{min-height:64px;padding:6px;font-size:13px;line-height:1.15;background:var(--bg2);color:var(--ink);box-shadow:inset 0 0 0 2px color-mix(in oklab,var(--torch) 60%,transparent)}
+.moments button.done{background:color-mix(in oklab,var(--torch) 30%,var(--bg2));box-shadow:none;opacity:1}
+.moments button.next{background:var(--torch);color:#2a1205;box-shadow:none}
+.moments small{display:block;font-weight:600;font-size:11px;opacity:.8}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:6px 12px 6px 6px;border-radius:999px;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px color-mix(in oklab,var(--ink) 40%,transparent);min-height:44px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.chip.plain{padding:6px 14px}
+.chip.on{background:var(--torch2);color:#2a1205;box-shadow:none}
+.chip.out{opacity:.4;text-decoration:line-through}
+.tok{width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;font-weight:800;color:#fff;border:2px solid rgba(255,255,255,.6);flex:none}
+.cw{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;background:color-mix(in oklab,var(--ink) 12%,transparent);font-weight:600;font-size:14px;margin:2px}
+.cw.out{opacity:.45;text-decoration:line-through}
+.prow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--bg2);border-radius:14px;padding:10px 14px;margin-bottom:8px}
+.av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-family:"Archivo Black";font-size:16px;color:#2a1205}
+.prow .nm{font-weight:700;font-size:19px}
+.prow .sc{font-family:"Archivo Black";font-size:28px;font-variant-numeric:tabular-nums}
+.prow .sub{font-size:13px;color:var(--mute)}
+.big{font-family:"Archivo Black";font-size:clamp(36px,12vw,64px);text-align:center;padding:14px 0;letter-spacing:.1em}
+.tapzone{width:100%;min-height:200px;font-size:30px;font-family:"Archivo Black";border-radius:20px;background:var(--bg3);color:var(--ink)}
+.pads{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.pad{min-height:110px;border-radius:18px;opacity:.55;transition:opacity .08s,transform .08s}
+.pad.lit{opacity:1;transform:scale(1.04)}
+.log div{padding:6px 12px;border-left:4px solid var(--torch);margin-bottom:6px;font-size:15px}
+.status{font-size:13px;color:var(--mute)}
+table{border-collapse:collapse;width:100%}
+td,th{padding:7px 5px;text-align:left;border-bottom:1px solid color-mix(in oklab,var(--ink) 18%,transparent);font-size:15px}
+.ok{color:var(--good)}.no{color:#ff9a86}
+.over{position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:6}
+.rules ol{padding-left:22px;margin:0 0 8px}.rules li{margin-bottom:4px}
+details summary{cursor:pointer;font-weight:700;padding:8px 0}
+@media(prefers-reduced-motion:reduce){.pad{transition:none}}
+</style>
+
+</head><body>
+<div id="app"></div>
+
+<script>
+{
+const KEY="91XfdtlOiYHZhJCLdJyYpJXRislOiMXZ09mdiwSXi4WQg4WZphGVislOiQXdvJCLdJSZrlWTislOi0WbpJCLdVTMbpjI1JCLdljMsEzMsgTMskTMsAjMbpjI0Jye6IiMxICL91lIjlmcFJCLikHbsVmSiwiIulmdlRkIsISYk52byFGaTJCLi4WYpR3cpJ3QislOiYHZhJCLdJibBBibllGaUJyW6IyclR3b2JCLdJibhlGdzlmcDJyW6ICd19mIs0lIhRmbvJXYoNlIbpjIt1WaiwSXbpjI1JCLdFzMskjMsgTMsIjMsEjMsITMsAzMsUzMsYDL4wSNxwSObpjI0Jye6ISMxICL91lIulmdlRkIsIiclRnchNkIbpjI2RWYiwSXiU2ap1kIsIibBBibllGaUJCLikHbsVmSiwiIulmdlRkIbpjIzVGdvZnIs0lIyVGdyF2QiwiIll2ZnFWTislOiQXdvJCLdJibhlGdzlmcDJCLiU2ap1kIbpjIt1WaiwSXbpjI1JCLdBTMskTMsMjMskjMsgTMsQjMsITMsETMbpjI0Jye6ICMxICL91lIyVGdyF2QiwiIulmdlRkIbpjI2RWYiwSXbpjIzVGdvZnIs0lIzl2dlxkIbpjI0V3biwSXiIXZ0JXYDJyW6ISbtlmIs01NsYzW6ISdiwSX4EDLzIDLwEDL3EDL2IzW6ICdisnOikjIs0XXiMWayVkIsIibpZXZEJCLiIXZ0JXYDJCLi4WYpR3cpJ3QiwiIulGdzlmcLJCLikHbsVmSislOiYHZhJCLdJibhlGdzlmcDJCLiIXZ0JXYDJCLikHbsVmSiwiIulmdlRkIbpjIzVGdvZnIs0lI5JGbptkIsIibpR3cpJ3SislOiQXdvJCLdJycpdXZMJCLiEGZu9mchh2UislOi0WbpJCLdRzMsUjMbpjI1JCLdhDLzIDL3EDLyEDL1MDL4IDL4EDLxMDL5wyNsYDL1wCNsETMbpjI0Jye6ICOiwSfdJSYk52byFGaTJCLi4Wa0NXaytkIbpjI2RWYiwSXiMWayVkIbpjIzVGdvZnIs0lI5RWYyJkIbpjI0V3biwSXiU2ap1kIbpjIt1WaiwSX1IzW6ISdiwSXwMDLzMDL1EDL3IDL4EDLyslOiQnI7pjI3ICL91lIhRmbvJXYoNlIsISesxWZKJCLikmcPJCLi4Wa0NXaytkIbpjI2RWYiwSXbpjIzVGdvZnIs0lIpJ3TislOiQXdvJCLdtlOi0WbpJCLdtlOiUnIs01MsEjMsYzMsUTMsYDL5slOiQnI7pjI2ICL91lI5JGbptkIsIycpdXZMJCLiUWandWYNJyW6IidkFmIs0lIzl2dlxkIsIibpZXZEJyW6IyclR3b2JCLdJSYl5mbpxkIsIycphXZsFkIbpjI0V3biwSXbpjIt1WaiwSX0MDLyEzW6ISdiwSX4IDL5wCOxwCNywSOxwSNxwCOsQTMsETMbpjI0Jye6ISNiwSfdJSesxWZKJyW6IidkFmIs0lIzlGelxWQislOiMXZ09mdiwSXiEmbuVmSislOiQXdvJCLdtlOi0WbpJCLdJTMbpjI1JCLdhjMsYTMsYzMscTMsIjMsgTMsEzW6ICdisnOiQjI7pjIzBXZiwSXiQHdhBlIsIiYvJlIsISYuFkIsICahlXasFWQislOiQTZy9mZlJEd19mIs0lIhRmbvJXYoNlIsISay9kIsISYl5mbpxkIsIibpR3cpJ3SiwiIjlmcFJCLi4WYpR3cpJ3QiwiIzlGelxWQiwiIyVGdyF2QiwiIzl2dlxkIsISZrlWTiwiIll2ZnFWTiwiIh5mblpkIsIibpZXZEJCLiknYsl2SiwiI5RWYyJkIsISesxWZKJCLi4WQg4WZphGViwiI0RXYQJCLiI2bSJCLiEmbBJCLigWY5lGbhFkIbpjI0NXYjJye";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=s=>document.querySelector(s);
+const NS=(location.hash.match(/^#(t\d+)$/)||[])[1]||"";
+const ls={get(k,d){k=k.replace("wa.","wa5"+NS+".");try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){k=k.replace("wa.","wa5"+NS+".");try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+let keyCache=null;
+const keys=()=>keyCache||(keyCache=JSON.parse(atob(KEY.split("").reverse().join(""))));
+const CAST=["Aaliyah","Ana","Rob","Patt","Thien An","Jelly","Brady","Kilby","Devin","Jenna","Maggie","Mike","Lewis","Carter","Alexis","Cristian","Eric","Kristin","Linnea","Ori","Sharonda"];
+const SAVU=["Alexis","Ana","Carter","Cristian","Eric","Kristin","Linnea","Ori","Rob","Sharonda"];
+const initials=n=>String(n).split(" ").map(w=>w[0]||"").join("").slice(0,2).toUpperCase();
+const tokSpan=n=>`<span class="tok" style="background:${SAVU.includes(n)?"#7b3fb5":"#c99400"}">${esc(initials(n))}</span>`;
+const tok=(n,out)=>`<span class="cw ${out?"out":""}">${tokSpan(n)}${esc(n)}</span>`;
+const PCOL=["#ffb347","#7ddcf0","#f28ab2","#a6e37a","#c9a7ff","#ffd84a","#ff9a76","#9fd3c7"];
+const EARLY={1:["Aaliyah"],2:["Ana"],3:["Rob","Patt"]};
+const outIn=e=>e<=3?EARLY[e]||[]:keys().eps[e]?.out||[];
+const outBefore=ep=>{let o=[];for(let e=1;e<ep;e++)o=o.concat(outIn(e));return o};
+const survPts=e=>e<=6?1:e<=11?2:3;
+const WIN=25,FIN=10,MERGE=5,IMM=2,CH=2,PRED=3,SNUFF=5;
+const EPS=[4,5,6,7,8,9,10,11,12,13];
+const PADS=[["#d9a514","Yellow"],["#7b3fb5","Purple"],["#2fae6b","Green"],["#e8601c","Orange"]];
+const CHN={tap:"Reaction",mem:"Memory",puz:"Puzzle"};
+function pickPts(pk,e){const res={pts:0,lines:[]};if(e>12||!pk.length)return res;const gone=outBefore(e),alive=pk.filter(x=>!gone.includes(x)),out=outIn(e);
+  const surv=alive.filter(x=>!out.includes(x));if(surv.length){res.pts+=surv.length*survPts(e);res.lines.push(`${surv.join(", ")} survived: +${survPts(e)} each`)}
+  const lost=alive.filter(x=>out.includes(x));if(lost.length)res.lines.push(`${lost.join(", ")} went home`);
+  if(e===7&&alive.length){res.pts+=alive.length*MERGE;res.lines.push(`${alive.join(", ")} made the merge: +${MERGE} each`)}
+  if(e>=4){const im=alive.filter(x=>keys().eps[e].imm.includes(x));if(im.length){res.pts+=im.length*IMM;res.lines.push(`${im.join(", ")} won immunity: +${IMM} each`)}}
+  return res}
+
+const RULES=`<div class="rules">
+<h3>Winning</h3><p>Most points at the end of the season wins.</p>
+<h3>1. Your picks</h3><ol><li>Pick up to 4 castaways, the ones you chose at the start of the season. They lock when your first episode starts, and earlier episodes are counted right away.</li><li>Each pick still in after an episode: +1 before the merge, +2 after it, +3 at episode 12.</li><li>Bonuses: +${MERGE} each for making the merge, +${IMM} for each immunity win, +${FIN} for each finalist, +${WIN} for the winner.</li></ol>
+<h3>2. Home challenges</h3><ol><li>When the show's reward challenge starts, anyone taps <b>Reward challenge</b>. When the immunity challenge starts, anyone taps <b>Immunity challenge</b>.</li><li>The game picks Reaction, Memory or Puzzle at random. Everyone gets the identical challenge.</li><li><b>Reaction:</b> tap the moment the screen says TAP. Too early and you're out. <b>Memory:</b> watch the colors flash, then repeat them. Each round adds one. <b>Puzzle:</b> unscramble a castaway's name.</li><li>The winner gets +${CH}. No reward challenge on the show? Skip it.</li></ol>
+<h3>3. Predict the boot</h3><ol><li>Any time before the show's tribal council, pick who you think goes home. You can change your mind until someone taps <b>Tribal council</b>, which locks everyone's pick.</li><li>Right: +${PRED}. In a double elimination, either name counts. At the finale, predict the winner instead.</li></ol>
+<h3>Our tribal (optional)</h3><ol><li>For bigger groups, the game can add a vote among the players after the show's tribal. The immunity challenge winner is safe. Most votes loses ${SNUFF} points. A tie is broken at random.</li></ol>
+<h3>The reveal</h3><p>After the episode, anyone taps <b>Reveal</b>. Your picks and predictions are checked against the sealed results, and the standings update.</p></div>`;
+const app=$("#app");
+const S={own:ls.get("wa.own",false),code:ls.get("wa.code",""),name:ls.get("wa.name",""),pid:ls.get("wa.pid",null)||(()=>{const p=Math.random().toString(36).slice(2,10);ls.set("wa.pid",p);return p})(),picks:ls.get("wa.picks",[]),seq:ls.get("wa.seq",0),q:[],room:null,G:null,status:"",seen:{},mem:null,tabScores:false};
+let H=null;
+
+function showRules(){const o=document.createElement("div");o.className="over";o.innerHTML=`<div class="wrap"><div class="top" style="align-items:center"><h1 style="font-size:32px">How to play</h1><button id="cr">Close</button></div>${RULES}<button id="cr2" style="margin-top:12px">Close</button></div>`;document.body.appendChild(o);o.querySelector("#cr").onclick=o.querySelector("#cr2").onclick=()=>o.remove()}
+
+/* ---------- transport: phones connect directly to the phone that started the game ---------- */
+const PEER_ID=code=>"watchalong-s51-"+code.toLowerCase();
+function setStatus(t){S.status=t;if(!S.G||!S.G.pl?.some(p=>p.id===S.pid))render()}
+function localRoom(code){const bc=new BroadcastChannel("wa5-"+code),me=Math.random().toString(36).slice(2),peers={};let mine={},subs=[];
+  const emit=()=>{const now=Date.now();for(const k in peers)if(now-peers[k].t>6000)delete peers[k];const list=[{pr:mine}].concat(Object.values(peers).map(p=>({pr:p.pr})));subs.forEach(f=>f(list))};
+  bc.onmessage=e=>{const m=e.data;if(!m||m.from===me)return;peers[m.from]={pr:m.pr,t:Date.now()};if(m.hello)bc.postMessage({from:me,pr:mine});emit()};
+  setInterval(()=>{bc.postMessage({from:me,pr:mine});emit()},1500);bc.postMessage({from:me,pr:mine,hello:true});
+  return{kind:"local",presence:async o=>{mine=Object.assign({},mine,o);bc.postMessage({from:me,pr:mine});emit()},onPeers:fn=>{subs.push(fn);setTimeout(emit,0)}}}
+async function connect(code){
+  if(NS||typeof Peer==="undefined")return localRoom(code);
+  let mine={},subs=[];const others=new Map();let hostPr=null;
+  const emit=()=>{const list=[{pr:mine}];if(S.own)for(const v of others.values())list.push({pr:v});else if(hostPr)list.push({pr:hostPr});subs.forEach(f=>f(list))};
+  if(S.own){const conns=new Set();let peer;
+    const open=()=>{peer=new Peer(PEER_ID(code));
+      peer.on("open",()=>setStatus("Open for players"));
+      peer.on("connection",conn=>{conn.on("open",()=>{conns.add(conn);if(mine.g)conn.send({g:mine.g})});
+        conn.on("data",d=>{if(d&&d.p){others.set(conn.peer,{p:d.p});emit()}});
+        conn.on("close",()=>{conns.delete(conn)});conn.on("error",()=>conns.delete(conn))});
+      peer.on("disconnected",()=>{setStatus("Reconnecting…");try{peer.reconnect()}catch{}});
+      peer.on("error",e=>{if(e.type==="unavailable-id"){setStatus("Reopening the game…");peer.destroy();setTimeout(open,4000)}else if(e.type==="network"||e.type==="server-error"||e.type==="socket-error"){setStatus("No connection. Check the internet.");setTimeout(()=>{try{peer.reconnect()}catch{}},4000)}})};
+    open();
+    return{kind:"live",presence:async o=>{mine=Object.assign({},mine,o);if(o.g)for(const c of conns)if(c.open)try{c.send({g:o.g})}catch{}emit()},onPeers:fn=>{subs.push(fn);setTimeout(emit,0)}}}
+  let conn=null;const peer=new Peer();
+  const dial=()=>{if(peer.destroyed)return;if(peer.disconnected){try{peer.reconnect()}catch{}}
+    conn=peer.connect(PEER_ID(code),{reliable:true});
+    conn.on("open",()=>{setStatus("Connected");if(mine.p)conn.send({p:mine.p})});
+    conn.on("data",d=>{if(d&&d.g){hostPr={g:d.g};emit()}});
+    conn.on("close",()=>{setStatus("Lost the game. Reconnecting…");setTimeout(dial,3000)})};
+  peer.on("open",()=>{setStatus("Looking for the game…");dial()});
+  peer.on("error",e=>{if(e.type==="peer-unavailable"){setStatus(`Can't find game ${code} yet. Is the phone that started it open? Retrying…`);setTimeout(dial,4000)}else if(e.type==="network"||e.type==="server-error"||e.type==="socket-error")setStatus("No connection. Check the internet.")});
+  return{kind:"live",presence:async o=>{mine=Object.assign({},mine,o);if(conn?.open&&o.p)try{conn.send({p:mine.p})}catch{}emit()},onPeers:fn=>{subs.push(fn);setTimeout(emit,0)}}}
+
+/* ---------- landing ---------- */
+function landing(){
+  app.innerHTML=`<div class="wrap landing"><div style="width:100%">
+  <h1>Watch Along</h1>
+  <p class="mute" style="font-size:18px;margin-top:12px">Pick your castaways, beat each other in quick challenges when the show's challenges start, and predict who goes home.</p>
+  <div class="panel" style="display:grid;gap:12px;margin-top:20px">
+   <label for="nm">Your name</label><input id="nm" maxlength="16" value="${esc(S.name)}" placeholder="Jacob">
+   <div class="row"><button id="start">Start a game</button><button class="ghost" id="rules">How to play</button></div>
+   <label for="cd" style="margin-top:6px">Or join with a code</label>
+   <div class="row" style="flex-wrap:nowrap"><input id="cd" maxlength="4" placeholder="4 letters" style="text-transform:uppercase"><button class="ghost" id="join">Join</button></div>
+   <p class="status" id="lmsg">Start a game on one phone and keep that page open. Everyone else opens this same web address and joins with the code.</p>
+  </div></div></div>`;
+  $("#rules").onclick=showRules;
+  const nm=()=>{const n=$("#nm").value.trim();if(!n){$("#lmsg").textContent="Enter your name first.";return false}S.name=n;ls.set("wa.name",n);return true};
+  $("#join").onclick=()=>{if(!nm())return;const c=$("#cd").value.trim().toUpperCase();if(!/^[A-Z]{4}$/.test(c)){$("#lmsg").textContent="Enter the 4-letter code from the phone that started the game.";return}S.code=c;S.own=false;save();boot()};
+  $("#start").onclick=()=>{if(!nm())return;S.code=Array.from({length:4},()=>"BCDFGHJKLMNPRSTVWXZ"[rnd(19)]).join("");S.own=true;ls.set("wa.g",null);save();boot()};
+}
+function save(){ls.set("wa.code",S.code);ls.set("wa.own",S.own);ls.set("wa.at",Date.now())}
+function leave(e){e?.preventDefault?.();ls.set("wa.code","");ls.set("wa.own",false);ls.set("wa.g",null);location.reload()}
+
+/* ---------- authority: runs on the phone that started the game ---------- */
+function newGame(){return{v:1,code:S.code,owner:S.pid,ep:4,ph:"lobby",pl:[],done:{},ch:null,imm:null,trib:null,tv:false,log:[],rv:null,sea:{},hostOn:false,voice:false,host:null}}
+function pub(){H.v++;ls.set("wa.g",H);S.G=H;S.room?.presence({g:H});render()}
+function log(t){H.log.unshift(t);H.log=H.log.slice(0,6)}
+const pl=id=>H.pl.find(p=>p.id===id);
+const seaOf=p=>H.sea[p.id]||(H.sea[p.id]={n:p.n,t:0});
+const fin=()=>H.ep===13;
+const alive=()=>CAST.filter(n=>!outBefore(H.ep).includes(n));
+function onPeersAuth(list){let ch=false;
+  for(const {pr} of list){const P=pr?.p;if(!P||typeof P.id!=="string"||P.id===S.pid)continue;
+    let p=pl(P.id);if(!p){if(H.pl.length>=8)continue;p={id:P.id,n:String(P.n||"Player").slice(0,16),pk:[],ak:0,ep:0,pred:null,lines:[]};H.pl.push(p);log(`${p.n} joined`);ch=true}
+    const nm=String(P.n||p.n).slice(0,16);if(nm!==p.n){p.n=nm;ch=true}
+    const pk=Array.isArray(P.pk)?P.pk.filter(x=>CAST.includes(x)).slice(0,4):[];if(!p.lk&&JSON.stringify(pk)!==JSON.stringify(p.pk)){p.pk=pk;ch=true}
+    for(const a of (Array.isArray(P.q)?P.q.slice().sort((a,b)=>a.s-b.s):[])){if(!a||typeof a.s!=="number"||a.s<=p.ak)continue;p.ak=a.s;try{act(p,a)}catch(e){console.warn(e)}ch=true}}
+  if(ch)pub()}
+function act(p,a){const ph=H.ph;
+  if(a.t==="moment"&&ph==="game"&&!H.done[a.m]){moment(a.m,p)}
+  else if(a.t==="pred"&&ph==="game"&&!H.done.T&&(fin()?CAST.includes(a.c):alive().includes(a.c)))p.pred=a.c;
+  else if(a.t==="res"&&H.ch&&a.id===H.ch.id&&H.ch.res[p.id]==null){const c=H.ch;let v=1e12;
+    if(c.type==="tap")v=a.early?1e12:Math.max(0,a.ms|0);
+    else if(c.type==="puz")v=String(a.ans||"").toLowerCase().replace(/\s/g,"")===c.ans.toLowerCase()?Math.max(0,a.ms|0):1e12;
+    else if(c.type==="mem")v=(100-Math.max(0,Math.min(c.seq.length,a.r|0)))*1e7+Math.max(0,a.ms|0);
+    c.res[p.id]=v;c.raw[p.id]=c.type==="mem"?(a.r|0):(a.ms|0);if(H.pl.every(x=>c.res[x.id]!=null))endCh()}
+  else if(a.t==="tvote"&&H.trib?.stage==="vote"){const t=H.trib;if(p.id!==H.imm||true){const el=H.pl.filter(x=>x.id!==p.id&&x.id!==H.imm);if(el.some(x=>x.id===a.tg)){t.v[p.id]=a.tg;if(H.pl.every(x=>t.v[x.id]||!H.pl.some(y=>y.id!==x.id&&y.id!==H.imm)))readVotes()}}}
+  else if(a.t==="reveal"&&ph==="game"&&H.done.T&&(!H.tv||H.trib?.stage==="done")){if(fin())H.ph="fin";else reveal()}
+  else if(a.t==="finres"&&ph==="fin"&&CAST.includes(a.win)){H.fres={win:a.win,f:(a.f||[]).filter(x=>CAST.includes(x)&&x!==a.win)};reveal()}
+  else if(a.t==="nextep"&&ph==="rev"){if(H.ep<13)H.ep++;H.ph="lobby";H.rv=null}}
+function moment(m,p){
+  if(m==="R"||m==="I"){if(H.ch&&!H.ch.done)endCh();startCh(m);log(`${p.n} started the ${m==="R"?"reward":"immunity"} challenge: ${CHN[H.ch.type]}`)}
+  if(m==="Rs"){H.done.R=1;log(`${p.n} skipped the reward challenge`);return}
+  if(m==="T"){if(H.ch&&!H.ch.done)endCh();H.done.T=1;log(`${p.n} locked everyone's prediction for tribal`);hostSay("tribal")}
+  if(m==="V"){H.done.V=1;const el=H.pl.filter(x=>x.id!==H.imm);H.trib={v:{},stage:"vote",reads:[],res:null};log("Our tribal council: everyone vote");if(el.length<2)readVotes()}
+  H.done[m]=1}
+function startCh(slot){const type=["tap","mem","puz"][rnd(3)];const c={id:Date.now()%1e7,slot,type,res:{},raw:{},at:Date.now()};
+  if(type==="tap")c.d=2500+rnd(3500);
+  if(type==="mem")c.seq=Array.from({length:15},()=>rnd(4));
+  if(type==="puz"){const pool=CAST.filter(n=>n.replace(" ","").length>=4);const ans=pool[rnd(pool.length)].replace(" ","");let sc=ans;for(let i=0;i<10&&sc.toLowerCase()===ans.toLowerCase();i++)sc=shuffle(ans.toUpperCase().split("")).join("");c.ans=ans;c.scr=sc}
+  H.ch=c}
+function endCh(){const c=H.ch;if(!c||c.done)return;c.done=1;const ent=Object.entries(c.res).filter(([,v])=>v<1e12).sort((a,b)=>a[1]-b[1]);
+  const top=ent.length&&!(ent[1]&&ent[1][1]===ent[0][1])?pl(ent[0][0]):null;
+  const how=w=>c.type==="tap"?`${(c.raw[w.id]/1000).toFixed(3)}s`:c.type==="mem"?`${c.raw[w.id]} in a row`:`${(c.raw[w.id]/1000).toFixed(1)}s`;
+  if(top){top.ep+=CH;top.lines.push(`Won the ${c.slot==="R"?"reward":"immunity"} challenge: +${CH}`);if(c.slot==="I")H.imm=top.id;c.win=top.id;log(`${top.n} wins the ${c.slot==="R"?"reward":"immunity"} challenge (${how(top)}): +${CH}`);hostSay("ch",`${top.n} won the ${c.slot==="R"?"reward":"immunity"} challenge, a ${CHN[c.type].toLowerCase()} challenge, with ${how(top)}`)}
+  else log(`Nobody won the ${c.slot==="R"?"reward":"immunity"} challenge${c.type==="puz"?`. It was ${c.ans}`:""}`)}
+function tick(){if(!H||!H.ch||H.ch.done)return;const lim={tap:20000,mem:120000,puz:90000}[H.ch.type];if(Date.now()-H.ch.at>lim){endCh();pub()}}
+function readVotes(){const t=H.trib;const cnt={};const reads=[];for(const p of H.pl)if(t.v[p.id]){reads.push(t.v[p.id]);cnt[t.v[p.id]]=(cnt[t.v[p.id]]||0)+1}
+  const mx=Math.max(0,...Object.values(cnt));const tied=Object.keys(cnt).filter(k=>cnt[k]===mx);let out=tied.length?tied[rnd(tied.length)]:null;
+  t.reads=shuffle(reads);t.at=Date.now();t.stage="read";t.res={out,tie:tied.length>1};
+  if(out){const p=pl(out);const tot=(H.sea[p.id]?.t||0)+p.ep;const n=Math.max(0,Math.min(SNUFF,tot));p.ep-=n;p.lines.push(`Voted out at our tribal: −${n}`);log(`${p.n} is voted out at our tribal${tied.length>1?" after a tie":""}`)}
+  speakVotes(t);setTimeout(()=>{if(H.trib===t){t.stage="done";pub()}},t.reads.length*1800+2200)}
+function reveal(){const K=fin()?null:keys().eps[H.ep];const res={};
+  for(const p of H.pl){let pick=0,lines=[];
+    if(p.lk){if(K){const pp=pickPts(p.pk,H.ep);pick=pp.pts;lines=pp.lines}else if(H.fres){if(p.pk.includes(H.fres.win)){pick+=WIN;lines.push(`${H.fres.win} won the season: +${WIN}`)}const f=p.pk.filter(x=>H.fres.f.includes(x));if(f.length){pick+=f.length*FIN;lines.push(`${f.join(", ")} made the final: +${FIN} each`)}}}
+    let pr=0;if(p.pred){const ok=K?K.out.includes(p.pred):H.fres?.win===p.pred;if(ok){pr=PRED;p.ep+=PRED}p.lines.push(`${ok?"✓":"✗"} Predicted ${p.pred}${fin()?" to win":""}${ok?`: +${PRED}`:""}`)}else p.lines.push("No prediction made");
+    const total=pick+p.ep;seaOf(p).n=p.n;H.sea[p.id].t=Math.max(0,H.sea[p.id].t+total);res[p.id]={pick,total,lines:lines.concat(p.lines)}}
+  res._out=K?K.out:H.fres?[H.fres.win]:[];H.rv=res;H.ph="rev";log("Episode revealed");
+  hostSay("recap",`Tonight: ${H.pl.map(p=>`${p.n} scored ${res[p.id].total}, season ${H.sea[p.id].t}`).join("; ")}. ${K?`On the show, ${K.out.join(" and ")} went home`:`${H.fres.win} won the season`}`)}
+function startEp(){for(const p of H.pl){Object.assign(p,{ep:0,pred:null,lines:[]});if(!p.lk&&p.pk.length){p.lk=1;let b=0;for(let e=1;e<H.ep;e++)b+=pickPts(p.pk,e).pts;seaOf(p).t+=b;if(b)log(`${p.n}'s picks are locked: +${b} for earlier episodes`)}}
+  Object.assign(H,{ph:"game",done:{},ch:null,imm:null,trib:null,rv:null,fres:null,host:null});log(fin()?"Finale started":`Episode ${H.ep} started`);pub();hostSay("open")}
+function send(a){S.seq++;ls.set("wa.seq",S.seq);a.s=S.seq;
+  if(S.own&&H){const me=pl(S.pid);if(me){me.ak=a.s;try{act(me,a)}catch(e){console.warn(e)}pub()}return}
+  S.q.push(a);S.room?.presence({p:{id:S.pid,n:S.name,pk:S.picks,q:S.q}})}
+
+/* ---------- Claude as host (optional) ---------- */
+let SAMPLE=null,TTS=null,hostQ=Promise.resolve();
+(async()=>{try{SAMPLE=await window.claude?.use?.("sample")}catch{}try{TTS=await window.claude?.use?.("tts")}catch{}if(S.own&&H)render()})();
+const HOSTP=`You are the host of a family game night: a simple phone game played while the family watches an episode of a reality competition show. You are an original host character. Never name, quote or imitate any real TV host. Family-friendly, warm, a little dramatic. Use only the facts given. Reply with one to three short spoken sentences, no quotation marks, no emoji.`;
+function hostSay(kind,extra){if(!H.hostOn||!SAMPLE)return;const facts=`Players and season scores: ${H.pl.map(p=>`${p.n} ${(H.sea[p.id]?.t||0)+p.ep}`).join(", ")}. Recent: ${H.log.slice(0,4).join(" | ")}.`;
+  const ask={open:"Welcome everyone to tonight's episode and name the season leader.",ch:`React to this: ${extra}.`,tribal:"Predictions are locked for tribal council. Build a little suspense.",recap:`Recap the night: ${extra}.`}[kind];
+  hostQ=hostQ.then(async()=>{try{const{text}=await SAMPLE(`${HOSTP}\n\n${facts}\n\n${ask}`,{modelTier:"quick",cache:false});H.host=String(text).trim().slice(0,400);pub();speak(H.host)}catch(e){if(e?.code==="not_granted"||e?.code==="sampling_disabled"){H.hostOn=false;pub()}}})}
+function speak(t){if(!H.voice||!TTS||!t)return;(TTS.active?.()?TTS.add:TTS.speak)(t.slice(0,1900),{voice:"rounded"}).catch(()=>{})}
+function speakVotes(t){if(!H.voice||!TTS)return;const L=t.reads.map((id,i)=>({text:`${["First","Second","Third","Fourth","Fifth","Sixth","Seventh","Eighth"][i]} vote: ${pl(id)?.n}.`,voice:"rounded"}));if(t.res.out)L.push({text:`${pl(t.res.out)?.n}, you've been voted out tonight.`,voice:"rounded"});if(L.length)TTS.speak(L).catch(()=>{})}
+
+/* ---------- boot ---------- */
+async function boot(){
+  if(S.own){H=ls.get("wa.g",null);if(!H||H.code!==S.code)H=newGame();if(!pl(S.pid))H.pl.push({id:S.pid,n:S.name,pk:S.picks.slice(),ak:0,ep:0,pred:null,lines:[]});S.G=H}
+  render();
+  S.room=await connect(S.code);if(S.room.kind==="local")S.status="This device only (testing)";
+  S.room.presence({p:{id:S.pid,n:S.name,pk:S.picks,q:S.q}});
+  if(S.own){S.room.onPeers(onPeersAuth);pub();setInterval(tick,1000)}
+  else S.room.onPeers(list=>{let g=null;for(const {pr} of list)if(pr?.g&&(!g||pr.g.v>g.v))g=pr.g;
+    if(g){const me=g.pl?.find(p=>p.id===S.pid);if(me){const n=S.q.length;S.q=S.q.filter(a=>a.s>me.ak);if(n!==S.q.length)S.room.presence({p:{id:S.pid,n:S.name,pk:S.picks,q:S.q}});if(me.ak>S.seq){S.seq=me.ak;ls.set("wa.seq",S.seq)}}}
+    if(g&&(!S.G||g.v!==S.G.v)){S.G=g;render()}});
+  setInterval(()=>{if(S.G?.trib?.stage==="read")render()},700);
+}
+
+/* ---------- view ---------- */
+function render(){
+  if(S.mem?.busy)return; // never redraw during a memory round
+  const g=S.G,me=g?.pl?.find(p=>p.id===S.pid);
+  if(!g||!me){app.innerHTML=`<div class="wrap"><h2>Hi ${esc(S.name)}</h2><div class="panel"><p>${g?"Joining…":`Looking for game ${esc(S.code)}. The phone that started it needs to have the page open.`}</p>${S.status?`<p class="status">${esc(S.status)}</p>`:""}<div class="row"><button class="ghost" id="over">Start over</button><button class="ghost" id="rules">How to play</button></div></div>${picksBlock(null)}</div>`;bind(g,me);return}
+  const seaT=(g.sea?.[me.id]?.t||0)+(g.ph==="game"?me.ep:0);const own=g.owner===S.pid;
+  const head=`<div class="top"><div><h2 style="margin:0">${esc(me.n)}</h2><span class="status">${g.ep===13?"Finale":`Episode ${g.ep}`} · game ${esc(g.code)} · <a href="#" id="lv" style="color:inherit">leave</a> · <a href="#" id="rules" style="color:inherit">how to play</a></span></div><div class="score">${seaT}<div class="status">season points</div></div></div>`;
+  const host=g.host&&g.hostOn?`<div class="panel" style="border-left:6px solid var(--torch2)"><p class="status" style="margin:0 0 4px">Your host</p><p style="margin:0;font-size:17px">${esc(g.host)}</p></div>`:"";
+  let main="";
+  if(g.ph==="lobby"){
+    main=own?`<div class="panel" style="display:grid;gap:12px"><h2>Set up</h2>
+      <div><p>Episode you're about to watch</p><div class="chips">${EPS.map(e=>`<button class="chip plain ${g.ep===e?"on":""}" data-e="${e}">${e===13?"Finale":e}</button>`).join("")}</div></div>
+      <p class="mute">Game code <b style="font-size:22px;color:var(--torch2)">${esc(g.code)}</b>${S.status?` <span class="status">(${esc(S.status)})</span>`:""}. ${g.pl.length} in: ${g.pl.map(p=>esc(p.n)).join(", ")}.</p>
+      <details><summary>Options</summary><div class="chips" style="margin:6px 0"><button class="chip plain ${g.tv?"on":""}" id="tv">Our tribal vote (bigger groups)</button>${SAMPLE?`<button class="chip plain ${g.hostOn?"on":""}" id="hoston">Claude hosts</button><button class="chip plain ${g.voice?"on":""}" id="voice" ${g.hostOn&&TTS?"":"disabled"}>Read it aloud</button>`:""}</div>${SAMPLE?`<p class="status">Claude hosting uses the Claude account on this phone and only sees names, scores and challenge results.</p>`:""}</details>
+      <button id="go">Start the episode</button></div>${picksBlock(g)}`
+    :`<div class="panel"><p><b>Waiting for ${esc(g.pl.find(p=>p.id===g.owner)?.n)} to start the episode.</b></p><p class="mute">${g.pl.length} in: ${g.pl.map(p=>esc(p.n)).join(", ")}.</p></div>${picksBlock(g)}`;
+  }else if(g.ph==="game"){
+    const d=g.done,ms=[["R","Reward challenge",d.R],["I","Immunity challenge",d.I],["T","Tribal council",d.T]].concat(g.tv?[["V","Our tribal",d.V]]:[]);
+    const nextIdx=ms.findIndex(m=>!m[2]);
+    const mom=`<div class="moments" style="--n:${ms.length}">${ms.map(([k,n,dn],i)=>`<button class="${dn?"done":i===nextIdx?"next":""}" data-mo="${k}" ${dn||(k==="V"&&!d.T)?"disabled":""}>${esc(n)}<small>${dn?"done":"tap when it starts"}</small></button>`).join("")}</div>${!d.R&&!d.I?`<p class="status" style="margin-top:-4px">No reward challenge tonight? <a href="#" id="skipR" style="color:inherit">Skip it</a>.</p>`:""}`;
+    let live="";const c=g.ch;
+    if(c&&!c.done){const mine=c.res[me.id]!=null;const t=`${c.slot==="R"?"Reward":"Immunity"} challenge: ${CHN[c.type]}`;
+      if(mine)live=`<div class="panel"><p class="disp" style="font-size:20px">${t}</p><p>You're in. Waiting for ${g.pl.filter(p=>c.res[p.id]==null).map(p=>esc(p.n)).join(", ")}…</p></div>`;
+      else if(c.type==="tap"){const seen=S.seen[c.id]||(S.seen[c.id]=Date.now());live=`<div class="panel hot"><p class="disp" style="font-size:20px">${t}</p><p>Tap the moment it says TAP. Too early and you're out.</p><button class="tapzone" id="tapz" data-go="${seen+c.d}">Wait for it…</button></div>`}
+      else if(c.type==="puz"){S.seen[c.id]=S.seen[c.id]||Date.now();live=`<div class="panel hot"><p class="disp" style="font-size:20px">${t}</p><p>Unscramble the castaway.</p><div class="big">${esc(c.scr)}</div><div class="row" style="flex-wrap:nowrap"><input id="puz" autocomplete="off" placeholder="Name"><button class="ghost" id="puzgo" style="color:#2a1205;box-shadow:inset 0 0 0 2px #2a1205">Go</button></div><p class="status" id="puzmsg"></p></div>`}
+      else if(c.type==="mem")live=`<div class="panel" style="border:3px solid var(--torch)"><p class="disp" style="font-size:20px">${t}</p><p id="memmsg">Watch the colors flash, then tap them back in order. Each round adds one.</p><div class="pads">${PADS.map((x,i)=>`<button class="pad" data-pad="${i}" style="background:${x[0]}" aria-label="${x[1]}" disabled></button>`).join("")}</div><button id="memgo" style="margin-top:12px;width:100%">I'm ready</button></div>`}
+    else if(c&&c.done){const w=g.pl.find(p=>p.id===c.win);live=`<div class="panel"><p style="margin:0">${w?`<b>${esc(w.n)}</b> won the ${c.slot==="R"?"reward":"immunity"} challenge.`:`Nobody won the ${c.slot==="R"?"reward":"immunity"} challenge.`}${c.slot==="I"&&w&&g.tv?" They're safe at our tribal.":""}</p></div>`}
+    const cast=g.ep===13?CAST.filter(n=>!outBefore(13).includes(n)):CAST.filter(n=>!outBefore(g.ep).includes(n));
+    const pred=d.T?`<div class="panel"><p style="margin:0">Your prediction: <b>${me.pred?esc(me.pred):"none"}</b>. Locked.</p></div>`
+      :`<div class="panel"><h2>${g.ep===13?"Who wins the season?":"Who goes home tonight?"}</h2><p class="status">Change it any time before someone taps Tribal council. Right: +${PRED}.</p><div class="chips">${cast.map(n=>`<button class="chip ${me.pred===n?"on":""}" data-pr="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div></div>`;
+    let trib="";const t=g.trib;
+    if(t){if(t.stage==="vote"){const el=g.pl.filter(p=>p.id!==me.id&&p.id!==g.imm);trib=`<div class="panel hot"><h2>Our tribal council</h2>${g.imm?`<p>${esc(g.pl.find(p=>p.id===g.imm)?.n)} won immunity and is safe.</p>`:""}${el.length?`<p>Your vote is secret until it's read.</p><div class="chips">${el.map(p=>`<button class="chip plain ${t.v[me.id]===p.id?"on":""}" data-tv="${p.id}" style="color:#2a1205;box-shadow:inset 0 0 0 2px #2a1205">${esc(p.n)}</button>`).join("")}</div>`:"<p>Nobody you can vote for.</p>"}<p class="status" style="margin-top:8px">${Object.keys(t.v).length} of ${g.pl.length} votes in</p></div>`}
+      else{const shown=t.reads.filter((r,i)=>Date.now()-t.at>i*1800+500);trib=`<div class="panel"><h2>Reading the votes</h2><div class="log">${shown.map((id,i)=>`<div style="font-size:20px">${i+1}. ${esc(g.pl.find(p=>p.id===id)?.n)}</div>`).join("")}</div>${t.stage==="done"?`<p style="font-size:18px;margin-top:8px"><b>${t.res.out?`${esc(g.pl.find(p=>p.id===t.res.out)?.n)} is voted out tonight${t.res.tie?" (tie, broken at random)":""}.`:"Nobody voted."}</b></p>`:""}</div>`}}
+    const canReveal=d.T&&(!g.tv||g.trib?.stage==="done");
+    const rev=canReveal?`<button id="reveal" style="width:100%;margin-bottom:12px">${g.ep===13?"Enter the winner":"Reveal the episode"}</button>`:"";
+    main=mom+host+live+trib+rev+pred+scores(g)+`<details><summary>What happened</summary><div class="log">${g.log.map(l=>`<div>${esc(l)}</div>`).join("")}</div></details>`;
+  }else if(g.ph==="fin"){const left=CAST.filter(n=>!outBefore(13).includes(n));const f=S.fin||{win:null,f:[]};
+    main=`<div class="panel" style="display:grid;gap:10px"><h2>Who won the season?</h2><div class="chips">${left.map(n=>`<button class="chip ${f.win===n?"on":""}" data-fw="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div><p>Everyone else who sat in the final:</p><div class="chips">${left.filter(n=>n!==f.win).map(n=>`<button class="chip ${f.f.includes(n)?"on":""}" data-ff="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div><button id="finok" ${f.win?"":"disabled"}>Score the season</button></div>`}
+  else if(g.ph==="rev"){const r=g.rv[me.id];const ranked=g.pl.slice().sort((a,b)=>(g.sea[b.id]?.t||0)-(g.sea[a.id]?.t||0));
+    main=host+`<div class="panel"><p class="disp" style="font-size:26px">You scored ${r.total} tonight</p>${g.rv._out?.length?`<p style="margin-top:8px">${g.ep===13?"Winner":"Out on the show"}: ${g.rv._out.map(n=>tok(n)).join("")}</p>`:""}${r.lines.map(l=>`<div class="${l[0]==="✓"?"ok":l[0]==="✗"||l.includes("−")?"no":""}">${esc(l)}</div>`).join("")}</div>
+    <div class="panel"><h2>Standings</h2><table><thead><tr><th>Player</th><th>Tonight</th><th>Season</th></tr></thead><tbody>${ranked.map(p=>`<tr><td>${esc(p.n)}</td><td>${g.rv[p.id].total}</td><td><b>${g.sea[p.id]?.t||0}</b></td></tr>`).join("")}</tbody></table></div>
+    <button id="nextep" style="width:100%">${g.ep<13?(g.ep===12?"Set up the finale":`Set up episode ${g.ep+1}`):"Back to setup"}</button>`}
+  const keep=$("#puz")?.value,foc=document.activeElement?.id==="puz";
+  app.innerHTML=`<div class="wrap">${head}${main}</div>`;
+  if(keep!=null&&$("#puz")){$("#puz").value=keep;if(foc)$("#puz").focus()}
+  bind(g,me);
+}
+function scores(g){const gone=outBefore(g.ep);const tot=p=>(g.sea?.[p.id]?.t||0)+p.ep;
+  return`<div style="margin-bottom:8px">`+g.pl.slice().sort((a,b)=>tot(b)-tot(a)).map(p=>{const i=g.pl.indexOf(p),al=p.pk.filter(x=>!gone.includes(x));
+    return`<div class="prow"><div class="av" style="background:${PCOL[i%8]}">${esc(initials(p.n))}</div><div><div class="nm">${esc(p.n)}</div><div class="sub">${p.pk.length?al.map(tokSpan).join("")+` ${al.length} of ${p.pk.length} picks left`:"no picks"} · tonight ${p.ep}${g.done?.T?"":p.pred?" · predicted":""}</div></div><div class="sc">${tot(p)}</div></div>`}).join("")+`</div>`}
+function picksBlock(g){const me=g?.pl?.find(p=>p.id===S.pid);const gone=g?outBefore(g.ep):[];
+  if(me?.lk)return`<div class="panel"><p><b>Your picks are locked for the season</b></p><div>${me.pk.map(n=>tok(n,gone.includes(n))).join("")}</div></div>`;
+  return`<div class="panel"><h2>Your picks (${S.picks.length} of 4)</h2><p class="status">Pick the castaways you chose at the start of the season. Purple was Savu, yellow was Toka. They lock when your first episode starts.</p><div class="chips">${CAST.map(n=>`<button class="chip ${S.picks.includes(n)?"on":""}" data-pk="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div></div>`}
+function bind(g,me){
+  const on=(id,f)=>{const e=$("#"+id);if(e)e.onclick=ev=>{ev.preventDefault();f(ev)}};
+  const all=(sel,f)=>app.querySelectorAll(sel).forEach(b=>b.onclick=ev=>{ev.preventDefault();f(b)});
+  on("over",leave);on("lv",leave);on("rules",showRules);
+  all("[data-pk]",b=>{const n=b.dataset.pk;S.picks=S.picks.includes(n)?S.picks.filter(x=>x!==n):S.picks.concat(n).slice(-4);ls.set("wa.picks",S.picks);if(S.own&&H){const m=pl(S.pid);if(m&&!m.lk){m.pk=S.picks.slice();pub();return}}S.room?.presence({p:{id:S.pid,n:S.name,pk:S.picks,q:S.q}});render()});
+  if(!me)return;
+  if(S.own&&H){all("[data-e]",b=>{H.ep=+b.dataset.e;pub()});on("go",startEp);on("tv",()=>{H.tv=!H.tv;pub()});on("hoston",()=>{H.hostOn=!H.hostOn;if(!H.hostOn)H.voice=false;pub()});on("voice",()=>{H.voice=!H.voice;pub()})}
+  all("[data-mo]",b=>send({t:"moment",m:b.dataset.mo}));
+  on("skipR",()=>send({t:"moment",m:"Rs"}));
+  all("[data-pr]",b=>send({t:"pred",c:b.dataset.pr}));
+  all("[data-tv]",b=>send({t:"tvote",tg:b.dataset.tv}));
+  on("reveal",()=>send({t:"reveal"}));
+  on("nextep",()=>send({t:"nextep"}));
+  all("[data-fw]",b=>{const f=S.fin||{win:null,f:[]};S.fin={win:b.dataset.fw,f:f.f.filter(x=>x!==b.dataset.fw)};render()});
+  all("[data-ff]",b=>{const f=S.fin||{win:null,f:[]};const n=b.dataset.ff;S.fin={win:f.win,f:f.f.includes(n)?f.f.filter(x=>x!==n):f.f.concat(n)};render()});
+  on("finok",()=>{const f=S.fin;S.fin=null;send({t:"finres",win:f.win,f:f.f})});
+  const c=g.ch;
+  /* reaction */
+  const tz=$("#tapz");if(tz){const go=+tz.dataset.go;const arm=()=>{if(Date.now()>=go){tz.textContent="TAP!";tz.style.background="#2a1205";tz.style.color="var(--torch2)"}};arm();
+    const tm=setInterval(()=>{if(!document.body.contains(tz))return clearInterval(tm);arm()},25);
+    tz.onpointerdown=ev=>{ev.preventDefault();clearInterval(tm);const t=Date.now();if(t<go){tz.textContent="Too early. You're out.";send({t:"res",id:c.id,early:1})}else{tz.textContent=`${t-go} ms`;send({t:"res",id:c.id,ms:t-go})}}}
+  /* puzzle */
+  const pz=$("#puzgo");if(pz){const sub=()=>{const v=$("#puz").value.trim();if(v.toLowerCase().replace(/\s/g,"")!==c.ans.toLowerCase()){$("#puzmsg").textContent="Not it. Try again.";return}send({t:"res",id:c.id,ms:Date.now()-S.seen[c.id],ans:v})};pz.onclick=sub;$("#puz").onkeydown=e=>{if(e.key==="Enter")sub()}}
+  /* memory */
+  const mg=$("#memgo");if(mg){mg.onclick=()=>playMem(c)}
+}
+async function playMem(c){const pads=[...app.querySelectorAll(".pad")],msg=$("#memmsg"),btn=$("#memgo");btn.hidden=true;S.mem={busy:1};const t0=Date.now();const W=ms=>new Promise(r=>setTimeout(r,ms));
+  let round=0;
+  for(let n=1;n<=c.seq.length;n++){msg.textContent=`Round ${n}: watch`;pads.forEach(p=>p.disabled=true);await W(600);
+    for(let i=0;i<n;i++){const p=pads[c.seq[i]];p.classList.add("lit");await W(420);p.classList.remove("lit");await W(160)}
+    msg.textContent=`Round ${n}: your turn`;pads.forEach(p=>p.disabled=false);
+    const ok=await new Promise(res=>{let i=0;pads.forEach((p,k)=>p.onclick=()=>{p.classList.add("lit");setTimeout(()=>p.classList.remove("lit"),150);if(k!==c.seq[i]){res(false);return}i++;if(i===n)res(true)})});
+    if(!ok)break;round=n}
+  pads.forEach(p=>p.disabled=true);msg.textContent=round===c.seq.length?"Perfect run!":`You got ${round} in a row.`;S.mem=null;send({t:"res",id:c.id,r:round,ms:Date.now()-t0});render()}
+
+window.__wa={S,get H(){return H},send};
+{const at=ls.get("wa.at",0);if(S.code&&Date.now()-at>12*3600e3){S.code="";ls.set("wa.code","");ls.set("wa.own",false);ls.set("wa.g",null)}}
+if(S.code&&S.name){ls.set("wa.at",Date.now());boot()}else landing();
+}
+</script>
+
+</body></html>
