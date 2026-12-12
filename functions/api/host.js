@@ -86,7 +86,8 @@ async function askClaude(env, system, content) {
   if (!r.ok) throw new Error("claude " + r.status);
   const out = await r.json();
   const text = (out.content || []).map(b => b.text || "").join("").trim();
-  try { return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch { return { text }; }
+  const raw = text.slice(0, 600);
+  try { const o = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); o._raw = raw; return o; } catch { return { text, _raw: raw }; }
 }
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -127,18 +128,19 @@ export async function onRequestPost({ request, env }) {
 This is the family's own tribal council (not the show's). ${g.imm ? `${(g.pl.find(p => p.id === g.imm) || {}).n} has immunity.` : ""}
 You must vote out one of: ${el.map(p => p.n).join(", ")}.
 Think like a player: standings, who has voted for you before, and the whispers. You can be persuaded, but you can also see through a pitch.
-Reply as {"vote": "<exact name from the list>", "why": "<one short, cheeky sentence you'll say to the group after the votes are read; don't reveal who whispered what>"}`);
-        const target = el.find(p => p.n.toLowerCase() === String(a.vote || "").trim().toLowerCase()) || el[0];
-        pick = { id: target.id, why: String(a.why || "").replace(/\s+/g, " ").slice(0, 200) };
+Reply as {"vote": "<exact name from the list>", "why": "<one short, cheeky sentence, under 20 words, that you'll say to the group after the votes are read; don't reveal who whispered what>"}`);
+        const said = String(a.vote || a.name || "").trim().toLowerCase();
+        const target = el.find(p => p.n.toLowerCase() === said) || el.find(p => said && said.includes(p.n.toLowerCase())) || el[Math.floor(Math.random() * el.length)];
+        pick = { id: target.id, why: String(a.why || a.reason || a.explanation || "").replace(/\s+/g, " ").slice(0, 220), raw: a._raw };
       } else {
         const cands = (Array.isArray(body.alive) ? body.alive : []).map(String).filter(x => x.length < 40).slice(0, 30);
         if (!cands.length || g.done?.T || bot.pred) return json({ ok: false, why: "late" }, 409);
         const a = await askClaude(env, PLAYER_SYSTEM, `${playerFacts(g)}
 Before tonight's episode, predict which castaway goes home on the show. Castaways still in: ${cands.join(", ")}.
 You have no inside information; make a fun guess with a reason.
-Reply as {"pick": "<exact name from the list>", "why": "<one short sentence>"}`);
+Reply as {"pick": "<exact name from the list>", "why": "<one short sentence, under 20 words>"}`);
         const name = cands.find(n => n.toLowerCase() === String(a.pick || "").trim().toLowerCase()) || cands[Math.floor(Math.random() * cands.length)];
-        pick = { name, why: String(a.why || "").replace(/\s+/g, " ").slice(0, 200) };
+        pick = { name, why: String(a.why || a.reason || "").replace(/\s+/g, " ").slice(0, 220), raw: a._raw };
       }
     } catch (e) { return json({ ok: false, why: String(e.message) }, 502); }
     for (let i = 0; i < 5; i++) {
@@ -148,7 +150,7 @@ Reply as {"pick": "<exact name from the list>", "why": "<one short sentence>"}`)
       if (kind === "botvote") { if (!g.trib || g.trib.stage !== "vote" || g.trib.v?.bot) return json({ ok: false, why: "too late" }, 409); g.trib.v = g.trib.v || {}; g.trib.v.bot = pick.id; g.trib.botWhy = pick.why; }
       else { if (g.done?.T || b.pred) return json({ ok: false, why: "too late" }, 409); b.pred = pick.name; b.predWhy = pick.why; }
       g.ai = { ep: g.ep, n: a.n + 1 }; g.v = (g.v || 0) + 1;
-      if (await putNode(path, t, etag, { s: JSON.stringify(g) })) return json({ ok: true });
+      if (await putNode(path, t, etag, { s: JSON.stringify(g) })) return json({ ok: true, debug: pick.raw });
       ({ etag, val } = await getNode(path, t));
       g = val?.s ? JSON.parse(val.s) : null;
       if (!g) return json({ ok: false }, 404);
