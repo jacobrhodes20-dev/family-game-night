@@ -81,12 +81,12 @@ async function askClaude(env, system, content) {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL, max_tokens: 300, system, messages: [{ role: "user", content }] }),
+    body: JSON.stringify({ model: MODEL, max_tokens: 1500, system, messages: [{ role: "user", content }] }),
   });
   if (!r.ok) throw new Error("claude " + r.status);
   const out = await r.json();
-  const text = (out.content || []).map(b => b.text || "").join("").trim();
-  const raw = text.slice(0, 600);
+  const text = (out.content || []).filter(b => b.type === "text").map(b => b.text || "").join("").trim();
+  const raw = text ? text.slice(0, 600) : `[no text; stop=${out.stop_reason}; blocks=${(out.content || []).map(b => b.type).join(",")}]`;
   try { const o = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); o._raw = raw; return o; } catch { return { text, _raw: raw }; }
 }
 
