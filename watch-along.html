@@ -6,7 +6,9 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow:wght@400;600;700&family=Permanent+Marker&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
 /* VOICE  family game night at the fire, finished like a well-made board game
    IDEA   night is tribal council (oiled wood, firelight, brass); day is the challenge (sand parchment)
@@ -135,7 +137,7 @@ details summary{cursor:pointer;font-weight:700;padding:8px 0;color:var(--brass2)
 const KEY="91XfdtlOiYHZhJCLdJyYpJXRislOiMXZ09mdiwSXi4WQg4WZphGVislOiQXdvJCLdJSZrlWTislOi0WbpJCLdVTMbpjI1JCLdljMsEzMsgTMskTMsAjMbpjI0Jye6IiMxICL91lIjlmcFJCLikHbsVmSiwiIulmdlRkIsISYk52byFGaTJCLi4WYpR3cpJ3QislOiYHZhJCLdJibBBibllGaUJyW6IyclR3b2JCLdJibhlGdzlmcDJyW6ICd19mIs0lIhRmbvJXYoNlIbpjIt1WaiwSXbpjI1JCLdFzMskjMsgTMsIjMsEjMsITMsAzMsUzMsYDL4wSNxwSObpjI0Jye6ISMxICL91lIulmdlRkIsIiclRnchNkIbpjI2RWYiwSXiU2ap1kIsIibBBibllGaUJCLikHbsVmSiwiIulmdlRkIbpjIzVGdvZnIs0lIyVGdyF2QiwiIll2ZnFWTislOiQXdvJCLdJibhlGdzlmcDJCLiU2ap1kIbpjIt1WaiwSXbpjI1JCLdBTMskTMsMjMskjMsgTMsQjMsITMsETMbpjI0Jye6ICMxICL91lIyVGdyF2QiwiIulmdlRkIbpjI2RWYiwSXbpjIzVGdvZnIs0lIzl2dlxkIbpjI0V3biwSXiIXZ0JXYDJyW6ISbtlmIs01NsYzW6ISdiwSX4EDLzIDLwEDL3EDL2IzW6ICdisnOikjIs0XXiMWayVkIsIibpZXZEJCLiIXZ0JXYDJCLi4WYpR3cpJ3QiwiIulGdzlmcLJCLikHbsVmSislOiYHZhJCLdJibhlGdzlmcDJCLiIXZ0JXYDJCLikHbsVmSiwiIulmdlRkIbpjIzVGdvZnIs0lI5JGbptkIsIibpR3cpJ3SislOiQXdvJCLdJycpdXZMJCLiEGZu9mchh2UislOi0WbpJCLdRzMsUjMbpjI1JCLdhDLzIDL3EDLyEDL1MDL4IDL4EDLxMDL5wyNsYDL1wCNsETMbpjI0Jye6ICOiwSfdJSYk52byFGaTJCLi4Wa0NXaytkIbpjI2RWYiwSXiMWayVkIbpjIzVGdvZnIs0lI5RWYyJkIbpjI0V3biwSXiU2ap1kIbpjIt1WaiwSX1IzW6ISdiwSXwMDLzMDL1EDL3IDL4EDLyslOiQnI7pjI3ICL91lIhRmbvJXYoNlIsISesxWZKJCLikmcPJCLi4Wa0NXaytkIbpjI2RWYiwSXbpjIzVGdvZnIs0lIpJ3TislOiQXdvJCLdtlOi0WbpJCLdtlOiUnIs01MsEjMsYzMsUTMsYDL5slOiQnI7pjI2ICL91lI5JGbptkIsIycpdXZMJCLiUWandWYNJyW6IidkFmIs0lIzl2dlxkIsIibpZXZEJyW6IyclR3b2JCLdJSYl5mbpxkIsIycphXZsFkIbpjI0V3biwSXbpjIt1WaiwSX0MDLyEzW6ISdiwSX4IDL5wCOxwCNywSOxwSNxwCOsQTMsETMbpjI0Jye6ISNiwSfdJSesxWZKJyW6IidkFmIs0lIzlGelxWQislOiMXZ09mdiwSXiEmbuVmSislOiQXdvJCLdtlOi0WbpJCLdJTMbpjI1JCLdhjMsYTMsYzMscTMsIjMsgTMsEzW6ICdisnOiQjI7pjIzBXZiwSXiQHdhBlIsIiYvJlIsISYuFkIsICahlXasFWQislOiQTZy9mZlJEd19mIs0lIhRmbvJXYoNlIsISay9kIsISYl5mbpxkIsIibpR3cpJ3SiwiIjlmcFJCLi4WYpR3cpJ3QiwiIzlGelxWQiwiIyVGdyF2QiwiIzl2dlxkIsISZrlWTiwiIll2ZnFWTiwiIh5mblpkIsIibpZXZEJCLiknYsl2SiwiI5RWYyJkIsISesxWZKJCLi4WQg4WZphGViwiI0RXYQJCLiI2bSJCLiEmbBJCLigWY5lGbhFkIbpjI0NXYjJye";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=s=>document.querySelector(s);
-const NS=(location.hash.match(/^#(t\d+)$/)||[])[1]||"";
+const NS=(location.hash.match(/^#([tu]\d+)$/)||[])[1]||"",LOCAL=NS[0]==="t"; /* #t1 = offline test, #u1 = separate test player on the real server */
 const ls={get(k,d){k=k.replace("wa.","wa5"+NS+".");try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){k=k.replace("wa.","wa5"+NS+".");try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const rnd=n=>Math.floor(Math.random()*n);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -168,7 +170,7 @@ const RULES=`<div class="rules">
 <h3>2. Home challenges</h3><ol><li>When the show's reward challenge starts, anyone taps <b>Reward challenge</b>. When the immunity challenge starts, anyone taps <b>Immunity challenge</b>.</li><li>The game picks Reaction, Memory or Puzzle at random. Everyone gets the identical challenge.</li><li><b>Reaction:</b> tap the moment the screen says TAP. Too early and you're out. <b>Memory:</b> watch the colors flash, then repeat them. Each round adds one. <b>Puzzle:</b> unscramble a castaway's name.</li><li>The winner gets +${CH}. No reward challenge on the show? Skip it.</li></ol>
 <h3>3. Predict the boot</h3><ol><li>Any time before the show's tribal council, pick who you think goes home. You can change your mind until someone taps <b>Tribal council</b>, which locks everyone's pick.</li><li>Right: +${PRED}. In a double elimination, either name counts. At the finale, predict the winner instead.</li></ol>
 <h3>Our tribal (optional)</h3><ol><li>Turn it on in Options to add a vote among the players after the show's tribal. The immunity challenge winner is safe. Most votes loses ${SNUFF} points. A tie is broken at random.</li></ol>
-<h3>Claude, the computer player (optional)</h3><ol><li>Turn on <b>Claude plays</b> in Options to add a fourth player that runs on the phone or laptop that started the game. It drafts 4 castaways at random and scores like everyone else.</li><li>It enters every challenge with a believable result, so it can win, including immunity.</li><li>It predicts the boot at random. It never sees the sealed results.</li><li>At our tribal it always votes for the season leader, and it can be voted out like anyone else.</li></ol>
+<h3>Claude, the computer player (optional)</h3><ol><li>Turn on <b>Claude plays</b> in Options to add a computer player that lives in the game. It drafts 4 castaways at random and scores like everyone else.</li><li>It enters every challenge with a believable result, so it can win, including immunity.</li><li>It predicts the boot at random. It never sees the sealed results.</li><li>At our tribal it always votes for the season leader, and it can be voted out like anyone else.</li></ol>
 <h3>The reveal</h3><p>After the episode, anyone taps <b>Reveal</b>. Your picks and predictions are checked against the sealed results, and the standings update.</p></div>`;
 const app=$("#app");
 const S={own:ls.get("wa.own",false),base:ls.get("wa.base",false),code:ls.get("wa.code",""),name:ls.get("wa.name",""),pid:ls.get("wa.pid",null)||(()=>{const p=Math.random().toString(36).slice(2,10);ls.set("wa.pid",p);return p})(),picks:ls.get("wa.picks",[]),seq:ls.get("wa.seq",0),q:[],room:null,G:null,status:"",seen:{},mem:null,tabScores:false};
@@ -176,74 +178,67 @@ let H=null;
 
 function showRules(){const o=document.createElement("div");o.className="over";o.innerHTML=`<div class="wrap"><div class="top" style="align-items:center"><h1 style="font-size:32px">How to play</h1><button id="cr">Close</button></div>${RULES}<button id="cr2" style="margin-top:12px">Close</button></div>`;document.body.appendChild(o);o.querySelector("#cr").onclick=o.querySelector("#cr2").onclick=()=>o.remove()}
 
-/* ---------- transport: phones connect directly to the phone that started the game ---------- */
-const PEER_ID=code=>"watchalong-s51-"+code.toLowerCase();
-function setStatus(t){S.status=t;if(!S.G||!S.G.pl?.some(p=>p.id===S.pid))render()}
-function localRoom(code){const bc=new BroadcastChannel("wa5-"+code),me=Math.random().toString(36).slice(2),peers={};let mine={},subs=[];
-  const emit=()=>{const now=Date.now();for(const k in peers)if(now-peers[k].t>6000)delete peers[k];const list=[{pr:mine}].concat(Object.values(peers).map(p=>({pr:p.pr})));subs.forEach(f=>f(list))};
-  bc.onmessage=e=>{const m=e.data;if(!m||m.from===me)return;peers[m.from]={pr:m.pr,t:Date.now()};if(m.hello)bc.postMessage({from:me,pr:mine});emit()};
-  setInterval(()=>{bc.postMessage({from:me,pr:mine});emit()},1500);bc.postMessage({from:me,pr:mine,hello:true});
-  return{kind:"local",presence:async o=>{mine=Object.assign({},mine,o);bc.postMessage({from:me,pr:mine});emit()},onPeers:fn=>{subs.push(fn);setTimeout(emit,0)}}}
-async function connect(code){
-  if(NS||typeof Peer==="undefined")return localRoom(code);
-  let mine={},subs=[];const others=new Map();let hostPr=null;
-  const emit=()=>{const list=[{pr:mine}];if(S.own)for(const v of others.values())list.push({pr:v});else if(hostPr)list.push({pr:hostPr});subs.forEach(f=>f(list))};
-  if(S.own){const conns=new Set();let peer;
-    const open=()=>{peer=new Peer(PEER_ID(code));
-      peer.on("open",()=>setStatus("Open for players"));
-      peer.on("connection",conn=>{conn.on("open",()=>{conns.add(conn);if(mine.g)conn.send({g:mine.g})});
-        conn.on("data",d=>{if(d&&d.p){others.set(conn.peer,{p:d.p});emit()}});
-        conn.on("close",()=>{conns.delete(conn)});conn.on("error",()=>conns.delete(conn))});
-      peer.on("disconnected",()=>{setStatus("Reconnecting…");try{peer.reconnect()}catch{}});
-      peer.on("error",e=>{if(e.type==="unavailable-id"){setStatus("Reopening the game…");peer.destroy();heal.wait=Date.now()+4500;setTimeout(open,4000)}else if(e.type==="network"||e.type==="server-error"||e.type==="socket-error"){setStatus("No connection. Check the internet.");setTimeout(()=>{try{peer.reconnect()}catch{}},4000)}})};
-    function heal(){if(!peer||Date.now()<(heal.wait||0))return;if(peer.destroyed){open();return}if(peer.disconnected){setStatus("Reconnecting…");try{peer.reconnect()}catch{peer.destroy();open()}}}
-    open();
-    /* watchdog: phones pause pages in the background; keep the game listed with the server */
-    setInterval(heal,5000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)heal()});window.addEventListener("online",heal);window.addEventListener("pageshow",heal);
-    return{kind:"live",presence:async o=>{mine=Object.assign({},mine,o);if(o.g)for(const c of conns)if(c.open)try{c.send({g:o.g})}catch{}emit()},onPeers:fn=>{subs.push(fn);setTimeout(emit,0)}}}
-  let conn=null;const peer=new Peer();
-  const dial=()=>{if(peer.destroyed)return;if(peer.disconnected){try{peer.reconnect()}catch{}}
-    const c=peer.connect(PEER_ID(code),{reliable:true});conn=c;let tries=(dial.n=(dial.n||0)+1);
-    setTimeout(()=>{if(conn===c&&!c.open){try{c.close()}catch{}setStatus(`Still looking for game ${code} (try ${tries}). Keep the phone that started it open on the game.`);dial()}},12000);
-    c.on("open",()=>{dial.n=0;setStatus("Connected");if(mine.p)c.send({p:mine.p})});
-    c.on("data",d=>{if(d&&d.g){hostPr={g:d.g};emit()}});
-    c.on("close",()=>{if(conn!==c)return;setStatus("Lost the game. Reconnecting…");setTimeout(dial,3000)})};
-  peer.on("open",()=>{setStatus("Looking for the game…");dial()});
-  peer.on("error",e=>{if(e.type==="peer-unavailable"){setStatus(`Can't find game ${code} yet. Is the phone that started it open? Retrying…`);setTimeout(dial,4000)}else if(e.type==="network"||e.type==="server-error"||e.type==="socket-error")setStatus("No connection. Check the internet.")});
-  return{kind:"live",presence:async o=>{mine=Object.assign({},mine,o);if(conn?.open&&o.p)try{conn.send({p:mine.p})}catch{}emit()},onPeers:fn=>{subs.push(fn);setTimeout(emit,0)}}}
+/* ---------- sync: the game lives in an online database, so no phone has to host it ---------- */
+const FB={apiKey:"AIzaSyAP2mxi6VePeJfpP0IXMZ5w9DoVnhF06As",authDomain:"family-game-night-b62a5.firebaseapp.com",databaseURL:"https://family-game-night-b62a5-default-rtdb.firebaseio.com",projectId:"family-game-night-b62a5",appId:"1:1015992596615:web:911d5eac23520acbbae022"};
+let DBX=null;
+function setStatus(t){if(S.status===t)return;S.status=t;render()}
+function localDB(){const bc=new BroadcastChannel("wadb"),subs={},K=c=>"wadb."+c;
+  const read=c=>{try{const v=localStorage.getItem(K(c));return v?JSON.parse(v):null}catch{return null}};
+  const fire=c=>(subs[c]||[]).forEach(f=>f(read(c)));
+  bc.onmessage=e=>fire(e.data);
+  return{sub(c,cb){(subs[c]=subs[c]||[]).push(cb);setTimeout(()=>cb(read(c)),0)},
+    async tx(c,fn){const r=fn(read(c));if(r===undefined)return{committed:false,g:read(c)};if(r===null)localStorage.removeItem(K(c));else localStorage.setItem(K(c),JSON.stringify(r));bc.postMessage(c);setTimeout(()=>fire(c),0);return{committed:true,g:read(c)}},
+    onConn(cb){cb(true)}}}
+async function fbDB(){if(typeof firebase==="undefined")throw new Error("Firebase didn't load");
+  const app=firebase.apps.length?firebase.app():firebase.initializeApp(FB);
+  if(!app.auth().currentUser)await app.auth().signInAnonymously();
+  const db=app.database(),ref=c=>db.ref("wa/games/"+c),parse=v=>v&&v.s?JSON.parse(v.s):null;
+  return{sub(c,cb){ref(c).on("value",s=>cb(parse(s.val())),e=>{console.warn(e);setStatus("Can't read the game. Refresh the page.")})},
+    async tx(c,fn){const r=await ref(c).transaction(cur=>{const n=fn(parse(cur));if(n===undefined)return;return n===null?null:{s:JSON.stringify(n)}},undefined,false);return{committed:r.committed,g:parse(r.snapshot.val())}},
+    onConn(cb){db.ref(".info/connected").on("value",s=>cb(!!s.val()))}}}
+async function getDB(){if(DBX)return DBX;if(LOCAL)return DBX=localDB();
+  for(let i=1;;i++){try{return DBX=await fbDB()}catch(e){console.warn(e);setStatus("Can't reach the game server. Check the internet. Trying again…");await new Promise(r=>setTimeout(r,Math.min(15000,2000*i)))}}}
+/* change the shared game: fn runs on the newest copy; if two phones change it at once, it simply runs again */
+function mutate(fn){if(!DBX||!S.code)return Promise.resolve();
+  return DBX.tx(S.code,g=>{if(!g)return null;H=g;H.pl=H.pl||[];H.log=H.log||[];H.done=H.done||{};H.sea=H.sea||{};try{fn()}catch(e){console.warn(e)}H.v=(H.v||0)+1;return H})
+    .catch(e=>{console.warn(e);setStatus("Couldn't save that. Check the internet and try again.")})}
+const newCode=()=>Array.from({length:4},()=>"BCDFGHJKLMNPRSTVWXZ"[rnd(19)]).join("");
+function joinMe(){let p=pl(S.pid);
+  if(!p){if((H.kick||[]).includes(S.pid)||H.pl.length>=8)return;p={id:S.pid,n:S.name,pk:[],ak:0,ep:0,pred:null,lines:[]};H.pl.push(p);log(`${p.n} joined`)}
+  if(S.name&&p.n!==S.name)p.n=S.name;
+  if(!p.lk&&S.picks.length)p.pk=S.picks.filter(x=>CAST.includes(x)).slice(0,4)}
+async function createGame(){for(let i=0;i<6;i++){const code=newCode();
+    const r=await DBX.tx(code,g=>{if(g)return;S.code=code;H=newGame();joinMe();return H});
+    if(r.committed){S.code=code;return true}}
+  return false}
 
 /* ---------- landing ---------- */
-function landing(){const SEA=ls.get("wa.season",null);
+function landing(){const last=ls.get("wa.last","");
   app.innerHTML=`<div class="hero" aria-hidden="true"></div><div class="wrap landing"><div style="width:100%">
   <h1 class="title">Watch Along</h1>
   <p class="intro">Pick your castaways, beat each other in quick challenges when the show's challenges start, and predict who goes home.</p>
   <div class="panel" style="display:grid;gap:12px;margin-top:20px">
    <label for="nm">Your name</label><input id="nm" maxlength="16" value="${esc(S.name)}" placeholder="Jacob">
-   ${SEA?`<div class="panel" style="margin:0;border-left:6px solid var(--torch2)"><p style="margin:0 0 8px"><b>Your saved season</b></p><p class="mute" style="margin:0 0 10px">${SEA.ep>=13?"The finale":`Episode ${SEA.ep}`} is next. ${SEA.pl.map(p=>`${esc(p.n)} ${SEA.sea[p.id]?.t||0}`).join(", ")}.</p><div class="row"><button id="cont">Continue our season</button><button class="ghost" id="fresh">Start a new season</button></div><p class="status" id="freshq" hidden>This erases the saved scores and picks. <a href="#" id="freshok" style="color:inherit"><b>Yes, start over</b></a> · <a href="#" id="freshno" style="color:inherit">Keep it</a></p></div>`:""}
-   <label class="basechk"><input type="checkbox" id="basechk" ${S.base?"checked":""}> This screen just runs the game. Everyone plays on their own phone. Best on a laptop.</label>
-   <div class="row"><button id="start" ${SEA?'class="ghost"':''} ${SEA?"hidden":""}>Start a game</button><button class="ghost" id="rules">How to play</button></div>
+   ${last?`<div class="row"><button id="back">Back to game ${esc(last)}</button></div><p class="status" style="margin:-4px 0 0">Your scores and picks are saved online.</p>`:""}
+   <div class="row"><button id="start" ${last?'class="ghost"':''}>Start a new game</button><button class="ghost" id="rules">How to play</button></div>
    <label for="cd" style="margin-top:6px">Or join with a code</label>
    <div class="row" style="flex-wrap:nowrap"><input id="cd" maxlength="4" placeholder="4 letters" style="text-transform:uppercase"><button class="ghost" id="join">Join</button></div>
-   <p class="status" id="lmsg">Start a game on one phone and keep that page open. Everyone else opens this same web address and joins with the code.</p>
+   <p class="status" id="lmsg">One person starts a game. Everyone else opens this same web address on their own phone and joins with the code. The game is saved online, so you can close it and come back any time.</p>
   </div></div></div>`;
   $("#rules").onclick=showRules;
-  const isBase=()=>{S.base=$("#basechk").checked;return S.base};
-  const nm=()=>{if(isBase()){S.name=S.name||"Game base";return true}const n=$("#nm").value.trim();if(!n){$("#lmsg").textContent="Enter your name first.";return false}S.name=n;ls.set("wa.name",n);return true};
-  $("#join").onclick=()=>{$("#basechk").checked=false;S.base=false;if(!nm())return;const c=$("#cd").value.trim().toUpperCase();if(!/^[A-Z]{4}$/.test(c)){$("#lmsg").textContent="Enter the 4-letter code from the phone that started the game.";return}S.code=c;S.own=false;save();boot()};
-  const code=()=>Array.from({length:4},()=>"BCDFGHJKLMNPRSTVWXZ"[rnd(19)]).join("");
-  $("#start").onclick=()=>{if(!nm())return;S.code=code();S.own=true;ls.set("wa.g",null);ls.set("wa.season",null);save();boot()};
-  if(SEA){$("#cont").onclick=()=>{if(!nm())return;S.code=code();S.own=true;ls.set("wa.g",null);S.resume=SEA;save();boot()};
-    $("#fresh").onclick=()=>{$("#freshq").hidden=false};
-    $("#freshno").onclick=e=>{e.preventDefault();$("#freshq").hidden=true};
-    $("#freshok").onclick=e=>{e.preventDefault();const n=$("#nm").value.trim();if(n){S.name=n;ls.set("wa.name",n)}ls.set("wa.season",null);landing()}}
+  const nm=()=>{const n=$("#nm").value.trim();if(!n){$("#lmsg").textContent="Enter your name first.";$("#nm").focus();return false}S.name=n;ls.set("wa.name",n);return true};
+  const go=c=>{S.code=c;S.own=false;save();boot()};
+  $("#join").onclick=()=>{if(!nm())return;const c=$("#cd").value.trim().toUpperCase();if(!/^[A-Z]{4}$/.test(c)){$("#lmsg").textContent="Enter the 4-letter code from whoever started the game.";return}go(c)};
+  $("#cd").onkeydown=e=>{if(e.key==="Enter")$("#join").click()};
+  if(last)$("#back").onclick=()=>{if(!nm())return;go(last)};
+  $("#start").onclick=()=>{if(!nm())return;S.code="";S.own=true;S.creating=true;boot()};
 }
-function save(){ls.set("wa.code",S.code);ls.set("wa.own",S.own);ls.set("wa.base",!!S.base);ls.set("wa.at",Date.now())}
-function leave(e){e?.preventDefault?.();ls.set("wa.code","");ls.set("wa.own",false);ls.set("wa.g",null);location.reload()}
+function save(){ls.set("wa.code",S.code);ls.set("wa.own",S.own);if(S.code)ls.set("wa.last",S.code)}
+function leave(e){e?.preventDefault?.();ls.set("wa.code","");ls.set("wa.own",false);location.reload()}
 
-/* ---------- authority: runs on the phone that started the game ---------- */
+/* ---------- game rules: run inside mutate() on whichever phone acts ---------- */
 function newGame(){return{v:1,code:S.code,owner:S.pid,ep:4,ph:"lobby",pl:[],done:{},ch:null,imm:null,trib:null,tv:false,log:[],rv:null,sea:{},hostOn:false,voice:false,host:null}}
-function saveSeason(){if(!H.pl.some(p=>p.lk)&&!Object.keys(H.sea).length)return;ls.set("wa.season",{ep:H.ph==="rev"?Math.min(13,H.ep+1):H.ep,sea:H.sea,tv:H.tv,hostOn:H.hostOn,pl:H.pl.map(p=>({id:p.id,n:p.n,pk:p.pk,lk:p.lk||0,bot:p.bot||0}))})}
-function pub(){H.v++;ls.set("wa.g",H);saveSeason();S.G=H;S.room?.presence({g:H});render()}
+function pub(){} /* saving happens when mutate() commits */
 function log(t){H.log.unshift(t);H.log=H.log.slice(0,6)}
 const pl=id=>H.pl.find(p=>p.id===id);
 const seaOf=p=>H.sea[p.id]||(H.sea[p.id]={n:p.n,t:0});
@@ -263,13 +258,6 @@ function botChallenge(c){const b=bot();if(!b||c.res[BOT]!=null)return;
   if(H.pl.every(x=>c.res[x.id]!=null))endCh();pub()}
 function botVote(t){const b=bot();if(!b)return;const el=H.pl.filter(x=>x.id!==BOT&&x.id!==H.imm);if(!el.length)return;
   const tot=p=>(H.sea[p.id]?.t||0)+p.ep;const mx=Math.max(...el.map(tot));t.v[BOT]=pick1(el.filter(p=>tot(p)===mx)).id;log(`Claude: "${pick1(QUIP.vote)}"`)}
-function onPeersAuth(list){let ch=false;
-  for(const {pr} of list){const P=pr?.p;if(!P||typeof P.id!=="string"||P.id===S.pid)continue;
-    let p=pl(P.id);if(!p){if(H.pl.length>=8||(H.kick||[]).includes(P.id))continue;p={id:P.id,n:String(P.n||"Player").slice(0,16),pk:[],ak:0,ep:0,pred:null,lines:[]};H.pl.push(p);log(`${p.n} joined`);ch=true}
-    const nm=String(P.n||p.n).slice(0,16);if(nm!==p.n){p.n=nm;ch=true}
-    const pk=Array.isArray(P.pk)?P.pk.filter(x=>CAST.includes(x)).slice(0,4):[];if(!p.lk&&JSON.stringify(pk)!==JSON.stringify(p.pk)){p.pk=pk;ch=true}
-    for(const a of (Array.isArray(P.q)?P.q.slice().sort((a,b)=>a.s-b.s):[])){if(!a||typeof a.s!=="number"||a.s<=p.ak)continue;p.ak=a.s;try{act(p,a)}catch(e){console.warn(e)}ch=true}}
-  if(ch)pub()}
 function act(p,a){const ph=H.ph;
   if(a.t==="moment"&&ph==="game"&&!H.done[a.m]){moment(a.m,p)}
   else if(a.t==="pred"&&ph==="game"&&!H.done.T&&(fin()?CAST.includes(a.c):alive().includes(a.c)))p.pred=a.c;
@@ -281,7 +269,7 @@ function act(p,a){const ph=H.ph;
   else if(a.t==="tvote"&&H.trib?.stage==="vote"){const t=H.trib;if(p.id!==H.imm||true){const el=H.pl.filter(x=>x.id!==p.id&&x.id!==H.imm);if(el.some(x=>x.id===a.tg)){t.v[p.id]=a.tg;if(H.pl.every(x=>t.v[x.id]||!H.pl.some(y=>y.id!==x.id&&y.id!==H.imm)))readVotes()}}}
   else if(a.t==="reveal"&&ph==="game"&&H.done.T&&(!H.tv||H.trib?.stage==="done")){if(fin())H.ph="fin";else reveal()}
   else if(a.t==="finres"&&ph==="fin"&&CAST.includes(a.win)){H.fres={win:a.win,f:(a.f||[]).filter(x=>CAST.includes(x)&&x!==a.win)};reveal()}
-  else if(a.t==="lobby"&&ph==="lobby"&&H.base)lobbyDo(a.k,a.v);
+  else if(a.t==="lobby"&&ph==="lobby")lobbyDo(a.k,a.v);
   else if(a.t==="nextep"&&ph==="rev"){if(H.ep<13)H.ep++;H.ph="lobby";H.rv=null}}
 function lobbyDo(k,v){if(H.ph!=="lobby")return;
   if(k==="ep"&&EPS.includes(+v))H.ep=+v;
@@ -299,18 +287,26 @@ function startCh(slot){const type=["tap","mem","puz"][rnd(3)];const c={id:Date.n
   if(type==="tap")c.d=2500+rnd(3500);
   if(type==="mem")c.seq=Array.from({length:15},()=>rnd(4));
   if(type==="puz"){const pool=CAST.filter(n=>n.replace(" ","").length>=4);const ans=pool[rnd(pool.length)].replace(" ","");let sc=ans;for(let i=0;i<10&&sc.toLowerCase()===ans.toLowerCase();i++)sc=shuffle(ans.toUpperCase().split("")).join("");c.ans=ans;c.scr=sc}
+  c.botAt=c.at+({tap:(c.d||0)+600+rnd(2500),mem:12000+rnd(20000),puz:20000+rnd(50000)})[type];
   H.ch=c}
 function endCh(){const c=H.ch;if(!c||c.done)return;c.done=1;const ent=Object.entries(c.res).filter(([,v])=>v<1e12).sort((a,b)=>a[1]-b[1]);
   const top=ent.length&&!(ent[1]&&ent[1][1]===ent[0][1])?pl(ent[0][0]):null;
   const how=w=>c.type==="tap"?`${(c.raw[w.id]/1000).toFixed(3)}s`:c.type==="mem"?`${c.raw[w.id]} in a row`:`${(c.raw[w.id]/1000).toFixed(1)}s`;
   if(top){top.ep+=CH;top.lines.push(`Won the ${c.slot==="R"?"reward":"immunity"} challenge: +${CH}`);if(c.slot==="I")H.imm=top.id;c.win=top.id;if(top.id===BOT)log(`Claude: "${pick1(QUIP.won)}"`);log(`${top.n} wins the ${c.slot==="R"?"reward":"immunity"} challenge (${how(top)}): +${CH}`);hostSay("ch",`${top.n} won the ${c.slot==="R"?"reward":"immunity"} challenge, a ${CHN[c.type].toLowerCase()} challenge, with ${how(top)}`)}
   else log(`Nobody won the ${c.slot==="R"?"reward":"immunity"} challenge${c.type==="puz"?`. It was ${c.ans}`:""}`)}
-function tick(){if(!H||!H.ch||H.ch.done)return;botChallenge(H.ch);if(H.ch.done)return;const lim={tap:20000,mem:120000,puz:90000}[H.ch.type];if(Date.now()-H.ch.at>lim){endCh();pub()}}
+const LIM={tap:20000,mem:120000,puz:90000};
+function tick(){const c=H.ch;if(c&&!c.done){botChallenge(c);if(!c.done&&Date.now()-c.at>LIM[c.type])endCh()}
+  const t=H.trib;if(t&&t.stage==="read"&&Date.now()>=(t.doneAt||0))t.stage="done"}
+/* every phone watches the clock; whichever notices first saves the change */
+function tickCheck(){const g=S.G;if(!g||S.tickBusy)return;const now=Date.now();let need=false;const c=g.ch;
+  if(c&&!c.done){if(now-c.at>LIM[c.type])need=true;if(g.pl.some(p=>p.bot)&&c.res?.bot==null&&now>=(c.botAt||0))need=true}
+  if(g.trib?.stage==="read"&&now>=(g.trib.doneAt||0))need=true;
+  if(need){S.tickBusy=true;mutate(tick).finally(()=>{S.tickBusy=false})}}
 function readVotes(){const t=H.trib;const cnt={};const reads=[];for(const p of H.pl)if(t.v[p.id]){reads.push(t.v[p.id]);cnt[t.v[p.id]]=(cnt[t.v[p.id]]||0)+1}
   const mx=Math.max(0,...Object.values(cnt));const tied=Object.keys(cnt).filter(k=>cnt[k]===mx);let out=tied.length?tied[rnd(tied.length)]:null;
   t.reads=shuffle(reads);t.at=Date.now();t.stage="read";t.res={out,tie:tied.length>1};
   if(out){const p=pl(out);const tot=(H.sea[p.id]?.t||0)+p.ep;const n=Math.max(0,Math.min(SNUFF,tot));p.ep-=n;p.lines.push(`Voted out at our tribal: −${n}`);log(`${p.n} is voted out at our tribal${tied.length>1?" after a tie":""}`);if(p.id===BOT)log(`Claude: "${pick1(QUIP.out)}"`)}
-  speakVotes(t);setTimeout(()=>{if(H.trib===t){t.stage="done";pub()}},t.reads.length*1800+2200)}
+  speakVotes(t);t.doneAt=Date.now()+t.reads.length*1800+2200}
 function reveal(){const K=fin()?null:keys().eps[H.ep];const res={};
   for(const p of H.pl){let pick=0,lines=[];
     if(p.lk){if(K){const pp=pickPts(p.pk,H.ep);pick=pp.pts;lines=pp.lines}else if(H.fres){if(p.pk.includes(H.fres.win)){pick+=WIN;lines.push(`${H.fres.win} won the season: +${WIN}`)}const f=p.pk.filter(x=>H.fres.f.includes(x));if(f.length){pick+=f.length*FIN;lines.push(`${f.join(", ")} made the final: +${FIN} each`)}}}
@@ -320,9 +316,7 @@ function reveal(){const K=fin()?null:keys().eps[H.ep];const res={};
   hostSay("recap",`Tonight: ${H.pl.map(p=>`${p.n} scored ${res[p.id].total}, season ${H.sea[p.id].t}`).join("; ")}. ${K?`On the show, ${K.out.join(" and ")} went home`:`${H.fres.win} won the season`}`)}
 function startEp(){for(const p of H.pl){Object.assign(p,{ep:0,pred:null,lines:[]});if(!p.lk&&p.pk.length){p.lk=1;let b=0;for(let e=1;e<H.ep;e++)b+=pickPts(p.pk,e).pts;seaOf(p).t+=b;if(b)log(`${p.n}'s picks are locked: +${b} for earlier episodes`)}}
   Object.assign(H,{ph:"game",done:{},ch:null,imm:null,trib:null,rv:null,fres:null,host:null});botPredict();log(fin()?"Finale started":`Episode ${H.ep} started`);pub();hostSay("open")}
-function send(a){S.seq++;ls.set("wa.seq",S.seq);a.s=S.seq;
-  if(S.own&&H){const me=pl(S.pid);if(me){me.ak=a.s;try{act(me,a)}catch(e){console.warn(e)}pub()}else if(H.base&&/^(reveal|nextep|finres)$/.test(a.t)){try{act({id:"_base",n:"Game base",ep:0,lines:[]},a)}catch(e){console.warn(e)}pub()}return}
-  S.q.push(a);S.room?.presence({p:{id:S.pid,n:S.name,pk:S.picks,q:S.q}})}
+function send(a){return mutate(()=>{const me=pl(S.pid);if(me)act(me,a);else if(/^(reveal|nextep|finres|lobby)$/.test(a.t))act({id:"_x",n:"",ep:0,lines:[]},a)})}
 
 /* ---------- Claude as host (optional) ---------- */
 let SAMPLE=null,TTS=null,hostQ=Promise.resolve();
@@ -335,16 +329,17 @@ function speak(t){if(!H.voice||!TTS||!t)return;(TTS.active?.()?TTS.add:TTS.speak
 function speakVotes(t){if(!H.voice||!TTS)return;const L=t.reads.map((id,i)=>({text:`${["First","Second","Third","Fourth","Fifth","Sixth","Seventh","Eighth"][i]} vote: ${pl(id)?.n}.`,voice:"rounded"}));if(t.res.out)L.push({text:`${pl(t.res.out)?.n}, you've been voted out tonight.`,voice:"rounded"});if(L.length)TTS.speak(L).catch(()=>{})}
 
 /* ---------- boot ---------- */
-async function boot(){
-  if(S.own){H=ls.get("wa.g",null);if(!H||H.code!==S.code){H=newGame();const R=S.resume;if(R){S.resume=null;Object.assign(H,{ep:R.ep||4,sea:R.sea||{},tv:!!R.tv,hostOn:!!R.hostOn});H.pl=(R.pl||[]).map(p=>({id:p.id,n:p.n,pk:p.pk||[],lk:p.lk||0,bot:p.bot||0,ak:0,ep:0,pred:null,lines:[]}));const m=pl(S.pid);if(m)m.n=S.name;else{const o=H.pl.find(p=>!p.bot&&p.n.toLowerCase()===S.name.toLowerCase());if(o){if(H.sea[o.id]){H.sea[S.pid]=H.sea[o.id];delete H.sea[o.id]}o.id=S.pid}}log("Season continued")}}H.base=!!S.base;if(!S.base&&!pl(S.pid))H.pl.push({id:S.pid,n:S.name,pk:S.picks.slice(),ak:0,ep:0,pred:null,lines:[]});S.G=H}
-  render();
-  S.room=await connect(S.code);if(S.room.kind==="local")S.status="This device only (testing)";
-  S.room.presence({p:{id:S.pid,n:S.name,pk:S.picks,q:S.q}});
-  if(S.own){S.room.onPeers(onPeersAuth);pub();setInterval(tick,1000)}
-  else S.room.onPeers(list=>{let g=null;for(const {pr} of list)if(pr?.g&&(!g||pr.g.v>g.v))g=pr.g;
-    if(g){const me=g.pl?.find(p=>p.id===S.pid);if(me){const n=S.q.length;S.q=S.q.filter(a=>a.s>me.ak);if(n!==S.q.length)S.room.presence({p:{id:S.pid,n:S.name,pk:S.picks,q:S.q}});if(me.ak>S.seq){S.seq=me.ak;ls.set("wa.seq",S.seq)}}}
-    if(g&&(!S.G||g.v!==S.G.v)){S.G=g;render()}});
-  setInterval(()=>{if(S.G?.trib?.stage==="read")render()},700);
+async function boot(){S.loaded=false;render();
+  await getDB();setStatus("");
+  DBX.onConn(ok=>setStatus(ok?"":"Offline. Reconnecting…"));
+  if(S.creating){S.creating=false;if(!await createGame()){setStatus("Couldn't start a game. Check the internet and try again.");return}save()}
+  DBX.sub(S.code,g=>{S.loaded=true;
+    if(g){g.pl=g.pl||[];g.log=g.log||[];g.done=g.done||{};g.sea=g.sea||{};
+      const me=g.pl.find(p=>p.id===S.pid);
+      if(me){if(!S.mem?.busy&&Array.isArray(me.pk)&&(me.lk||me.pk.length)){S.picks=me.pk.slice();ls.set("wa.picks",S.picks)}}
+      else if(!(g.kick||[]).includes(S.pid)&&!S.joining){S.joining=true;mutate(joinMe).finally(()=>{S.joining=false})}}
+    S.G=g;render()});
+  if(!boot.t){boot.t=1;setInterval(tickCheck,1000);setInterval(()=>{if(S.G?.trib?.stage==="read")render()},700)}
 }
 
 /* ---------- view ---------- */
@@ -357,9 +352,8 @@ function setupPanel(g){return `<div class="panel" style="display:grid;gap:12px">
 function render(){
   if(S.mem?.busy)return; // never redraw during a memory round
   const g=S.G,me=g?.pl?.find(p=>p.id===S.pid);
-  if(S.own&&g?.base){renderBase(g);return}
-  if(!g||!me){app.innerHTML=`<div class="wrap"><h2>Hi ${esc(S.name)}</h2><div class="panel"><p>${g?((g.kick||[]).includes(S.pid)?"You were removed from this game.":"Joining…"):`Looking for game ${esc(S.code)}. The phone that started it needs to have the page open. Connecting can take up to 30 seconds.`}</p>${S.status?`<p class="status">${esc(S.status)}</p>`:""}<div class="row"><button class="ghost" id="over">Start over</button><button class="ghost" id="rules">How to play</button></div></div>${picksBlock(null)}</div>`;bind(g,me);return}
-  const seaT=(g.sea?.[me.id]?.t||0)+(g.ph==="game"?me.ep:0);const own=g.owner===S.pid||!!g.base;
+  if(!g||!me){app.innerHTML=`<div class="wrap"><h2>Hi ${esc(S.name)}</h2><div class="panel"><p>${g?((g.kick||[]).includes(S.pid)?"You were removed from this game.":"Joining…"):S.loaded&&S.code?`There's no game with code ${esc(S.code)}. Check the code with whoever started it.`:S.code?`Opening game ${esc(S.code)}…`:"Starting a new game…"}</p>${S.status?`<p class="status">${esc(S.status)}</p>`:""}<div class="row"><button class="ghost" id="over">Start over</button><button class="ghost" id="rules">How to play</button></div></div>${picksBlock(null)}</div>`;bind(g,me);return}
+  const seaT=(g.sea?.[me.id]?.t||0)+(g.ph==="game"?me.ep:0);const own=true;
   const head=`<div class="top"><div><h2 style="margin:0">${esc(me.n)}</h2><span class="status">${g.ep===13?"Finale":`Episode ${g.ep}`}, game ${esc(g.code)}</span><div class="links"><a href="#" id="lv">Leave</a><a href="#" id="rules">How to play</a></div></div><div class="score">${seaT}<div class="status">season points</div></div></div>`;
   const host=g.host&&g.hostOn?`<div class="panel" style="border-left:6px solid var(--torch2)"><p class="status" style="margin:0 0 4px">Your host</p><p style="margin:0;font-size:17px">${esc(g.host)}</p></div>`:"";
   let main="";
@@ -414,11 +408,10 @@ function bind(g,me){
   const on=(id,f)=>{const e=$("#"+id);if(e)e.onclick=ev=>{ev.preventDefault();f(ev)}};
   const all=(sel,f)=>app.querySelectorAll(sel).forEach(b=>b.onclick=ev=>{ev.preventDefault();f(b)});
   on("over",leave);on("lv",leave);on("rules",showRules);
-  all("[data-pk]",b=>{const n=b.dataset.pk;S.picks=S.picks.includes(n)?S.picks.filter(x=>x!==n):S.picks.concat(n).slice(-4);ls.set("wa.picks",S.picks);if(S.own&&H){const m=pl(S.pid);if(m&&!m.lk){m.pk=S.picks.slice();pub();return}}S.room?.presence({p:{id:S.pid,n:S.name,pk:S.picks,q:S.q}});render()});
-  const LB=(k,v)=>{if(S.own&&H){lobbyDo(k,v);pub()}else send({t:"lobby",k,v})};
-  if((S.own&&H)||(g?.base&&me)){all("[data-e]",b=>LB("ep",+b.dataset.e));on("go",()=>LB("go"));all("[data-rm]",b=>LB("rm",b.dataset.rm));on("tv",()=>LB("tv"));on("botp",()=>LB("bot"))}
-  if(S.own&&H){on("hoston",()=>{H.hostOn=!H.hostOn;if(!H.hostOn)H.voice=false;pub()});on("voice",()=>{H.voice=!H.voice;pub()})}
-  if(S.own&&H&&H.base)on("nextep",()=>send({t:"nextep"}));
+  all("[data-pk]",b=>{const n=b.dataset.pk;S.picks=S.picks.includes(n)?S.picks.filter(x=>x!==n):S.picks.concat(n).slice(-4);ls.set("wa.picks",S.picks);const pk=S.picks.slice(0,4);if(S.G)mutate(()=>{const m=pl(S.pid);if(m&&!m.lk)m.pk=pk});render()});
+  const LB=(k,v)=>mutate(()=>lobbyDo(k,v));
+  if(me){all("[data-e]",b=>LB("ep",+b.dataset.e));on("go",()=>LB("go"));all("[data-rm]",b=>LB("rm",b.dataset.rm));on("tv",()=>LB("tv"));on("botp",()=>LB("bot"))}
+  if(me){on("hoston",()=>mutate(()=>{H.hostOn=!H.hostOn;if(!H.hostOn)H.voice=false}));on("voice",()=>mutate(()=>{H.voice=!H.voice}))}
   if(!me)return;
   all("[data-mo]",b=>send({t:"moment",m:b.dataset.mo}));
   on("skipR",()=>send({t:"moment",m:"Rs"}));
@@ -469,9 +462,7 @@ async function playMem(c){const pads=[...app.querySelectorAll(".pad")],msg=$("#m
       if(RM&&s.done)return;step(c,s,big);draw(c,s,big);s.done=true});
     requestAnimationFrame(frame)}
   requestAnimationFrame(frame)})();
-window.__wa={S,get H(){return H},send};
-{const at=ls.get("wa.at",0);if(S.code&&Date.now()-at>12*3600e3){S.code="";ls.set("wa.code","");ls.set("wa.own",false);ls.set("wa.g",null)}}
-if(S.base&&S.own&&!S.name)S.name="Game base";
+window.__wa={S,get H(){return S.G},send,mutate};
 if(S.code&&S.name){ls.set("wa.at",Date.now());boot()}else landing();
 }
 </script>
