@@ -276,7 +276,7 @@ function act(p,a){const ph=H.ph;
   else if(a.t==="tvote"&&H.trib?.stage==="vote"){const t=H.trib;if(p.id!==H.imm||true){const el=H.pl.filter(x=>x.id!==p.id&&x.id!==H.imm);if(el.some(x=>x.id===a.tg)){t.v[p.id]=a.tg;if(H.pl.every(x=>t.v[x.id]||!H.pl.some(y=>y.id!==x.id&&y.id!==H.imm)))readVotes()}}}
   else if(a.t==="reveal"&&ph==="game"&&H.done.T&&(!H.tw2||H.done.T2)&&(!H.tv||H.trib?.stage==="done")){if(fin())H.ph="fin";else reveal()}
   else if(a.t==="finres"&&ph==="fin"&&CAST.includes(a.win)){H.fres={win:a.win,f:(a.f||[]).filter(x=>CAST.includes(x)&&x!==a.win)};reveal()}
-  else if(a.t==="lobby")lobbyDo(a.k,a.v);
+  else if(a.t==="lobby"&&(!["tv","bot","rm"].includes(a.k)||p.id===H.owner))lobbyDo(a.k,a.v);
   else if(a.t==="nextep"&&ph==="rev"){if(H.ep<13)H.ep++;H.ph="lobby";H.rv=null}}
 function lobbyDo(k,v){if(H.ph!=="lobby"&&!(k==="tv"&&H.ph==="game"&&!H.done.V&&!H.trib))return;
   if(k==="ep"&&EPS.includes(+v))H.ep=+v;
@@ -368,7 +368,7 @@ async function boot(){S.loaded=false;render();
 function setupPanel(g){return `<div class="panel" style="display:grid;gap:12px"><h2>Set up</h2>
       <div><p>Episode you're about to watch</p><div class="chips">${EPS.map(e=>`<button class="chip plain ${g.ep===e?"on":""}" data-e="${e}">${e===13?"Finale":e}</button>`).join("")}</div></div>
       <p class="mute">Game code <b style="font-size:22px;color:var(--torch2)">${esc(g.code)}</b>${S.status&&S.own?` <span class="status">(${esc(S.status)})</span>`:""}. ${g.pl.length} in: ${g.pl.map(p=>esc(p.n)).join(", ")}.</p>
-      <details id="opts"><summary>Options</summary>${g.pl.some(p=>p.id!==S.pid&&!p.bot)?`<p class="status" style="margin:8px 0 4px">Remove a player:</p><div class="chips" style="margin:0 0 6px">${g.pl.filter(p=>p.id!==S.pid&&!p.bot).map(p=>`<button class="chip plain" data-rm="${esc(p.id)}">✕ ${esc(p.n)}</button>`).join("")}</div>`:""}<div class="chips" style="margin:6px 0"><button class="chip plain ${g.pl.some(p=>p.bot)?"on":""}" id="botp">Claude plays (computer player)</button><button class="chip plain ${g.tv?"on":""}" id="tv">Our tribal vote</button>${AI?`<button class="chip plain ${g.hostOn?"on":""}" id="hoston">Claude hosts</button>`:""}<button class="chip plain ${VOICE()?"on":""}" id="voice">Read aloud on this phone</button></div>${AI?`<p class="status">The host only sees your names, scores and what happens in your game, never the show's results.</p>`:""}</details>
+      <details id="opts"><summary>Options</summary>${g.owner!==S.pid?`<p class="status" style="margin:8px 0 4px">${esc(g.pl.find(p=>p.id===g.owner)?.n||"Whoever started the game")} controls the game options.</p><div class="chips" style="margin:6px 0"><button class="chip plain ${VOICE()?"on":""}" id="voice">Read aloud on this phone</button></div>`:`${g.pl.some(p=>p.id!==S.pid&&!p.bot)?`<p class="status" style="margin:8px 0 4px">Remove a player:</p><div class="chips" style="margin:0 0 6px">${g.pl.filter(p=>p.id!==S.pid&&!p.bot).map(p=>`<button class="chip plain" data-rm="${esc(p.id)}">✕ ${esc(p.n)}</button>`).join("")}</div>`:""}<div class="chips" style="margin:6px 0"><button class="chip plain ${g.pl.some(p=>p.bot)?"on":""}" id="botp">Claude plays (computer player)</button><button class="chip plain ${g.tv?"on":""}" id="tv">Our tribal vote</button>${AI?`<button class="chip plain ${g.hostOn?"on":""}" id="hoston">Claude hosts</button>`:""}<button class="chip plain ${VOICE()?"on":""}" id="voice">Read aloud on this phone</button></div>${AI?`<p class="status">The host only sees your names, scores and what happens in your game, never the show's results.</p>`:""}`}</details>
       <button id="go">Start the episode</button></div>`}
 
 function render(){
@@ -434,7 +434,8 @@ function scores(g){const gone=outBefore(g.ep);const tot=p=>(g.sea?.[p.id]?.t||0)
   return`<div style="margin-bottom:8px">`+g.pl.slice().sort((a,b)=>tot(b)-tot(a)).map(p=>{const i=g.pl.indexOf(p),al=p.pk.filter(x=>!gone.includes(x));
     return`<div class="prow"><div class="av" style="background:${PCOL[i%8]}">${esc(initials(p.n))}</div><div><div class="nm">${esc(p.n)}</div><div class="sub">${p.pk.length?al.map(tokSpan).join("")+` ${al.length} of ${p.pk.length} picks left`:"No picks"}. Tonight ${p.ep}${g.done?.T?"":p.pred?", predicted":""}</div></div><div class="sc">${tot(p)}</div></div>`}).join("")+`</div>`}
 function gameOpts(g){const tvOk=g.ph==="game"&&!g.done?.V&&!g.trib;
-  return`<details id="gopts" style="margin-top:6px"><summary>Options</summary><div class="chips" style="margin:6px 0">${AI?`<button class="chip plain ${g.hostOn?"on":""}" id="hoston">Claude hosts</button>`:""}<button class="chip plain ${VOICE()?"on":""}" id="voice">Read aloud on this phone</button>${tvOk?`<button class="chip plain ${g.tv?"on":""}" id="tv">Our tribal vote</button>`:""}</div><p class="status">Claude plays and the episode number can be changed between episodes, on the setup screen.</p></details>`}
+  const own=g.owner===S.pid;
+  return`<details id="gopts" style="margin-top:6px"><summary>Options</summary><div class="chips" style="margin:6px 0">${own&&AI?`<button class="chip plain ${g.hostOn?"on":""}" id="hoston">Claude hosts</button>`:""}<button class="chip plain ${VOICE()?"on":""}" id="voice">Read aloud on this phone</button>${own&&tvOk?`<button class="chip plain ${g.tv?"on":""}" id="tv">Our tribal vote</button>`:""}</div><p class="status">${own?"Claude plays and the episode number can be changed between episodes, on the setup screen.":`${esc(g.pl.find(p=>p.id===g.owner)?.n||"Whoever started the game")} controls the other options.`}</p></details>`}
 function picksBlock(g){const me=g?.pl?.find(p=>p.id===S.pid);const gone=g?outBefore(g.ep):[];
   if(me?.lk)return`<div class="panel"><p><b>Your picks are locked for the season</b></p><div>${me.pk.map(n=>tok(n,gone.includes(n))).join("")}</div></div>`;
   return`<div class="panel"><h2>Your picks (${S.picks.length} of 4)</h2><p class="status">Pick the castaways you chose at the start of the season. Purple was Savu, yellow was Toka. They lock when your first episode starts.</p><div class="chips">${CAST.map(n=>`<button class="chip ${S.picks.includes(n)?"on":""}" data-pk="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div></div>`}
@@ -443,9 +444,9 @@ function bind(g,me){
   const all=(sel,f)=>app.querySelectorAll(sel).forEach(b=>b.onclick=ev=>{ev.preventDefault();f(b)});
   on("over",leave);on("lv",leave);on("rules",showRules);
   all("[data-pk]",b=>{const n=b.dataset.pk;S.picks=S.picks.includes(n)?S.picks.filter(x=>x!==n):S.picks.concat(n).slice(-4);ls.set("wa.picks",S.picks);const pk=S.picks.slice(0,4);if(S.G)mutate(()=>{const m=pl(S.pid);if(m&&!m.lk)m.pk=pk});render()});
-  const LB=(k,v)=>mutate(()=>lobbyDo(k,v));
+  const LB=(k,v)=>mutate(()=>{if(["tv","bot","rm"].includes(k)&&S.pid!==H.owner)return;lobbyDo(k,v)});
   if(me){all("[data-e]",b=>LB("ep",+b.dataset.e));on("go",()=>LB("go"));all("[data-rm]",b=>LB("rm",b.dataset.rm));on("tv",()=>LB("tv"));on("botp",()=>LB("bot"))}
-  if(me){on("hoston",()=>mutate(()=>{H.hostOn=!H.hostOn;if(!H.hostOn)H.voice=false}));on("voice",()=>{const v=!VOICE();ls.set("wa.voice",v);if(v)say(["Read aloud is on. You will hear the host on this phone."],true);else{try{speechSynthesis.cancel()}catch{}}render()});on("playhost",()=>{if(S.G?.host)say([S.G.host],true)})}
+  if(me){on("hoston",()=>mutate(()=>{if(S.pid!==H.owner)return;H.hostOn=!H.hostOn;if(!H.hostOn)H.voice=false}));on("voice",()=>{const v=!VOICE();ls.set("wa.voice",v);if(v)say(["Read aloud is on. You will hear the host on this phone."],true);else{try{speechSynthesis.cancel()}catch{}}render()});on("playhost",()=>{if(S.G?.host)say([S.G.host],true)})}
   if(!me)return;
   all("[data-mo]",b=>send({t:"moment",m:b.dataset.mo}));
   all("[data-tw]",b=>send({t:"twist",k:b.dataset.tw}));
