@@ -196,6 +196,9 @@ async function connect(code){
       peer.on("disconnected",()=>{setStatus("Reconnecting…");try{peer.reconnect()}catch{}});
       peer.on("error",e=>{if(e.type==="unavailable-id"){setStatus("Reopening the game…");peer.destroy();setTimeout(open,4000)}else if(e.type==="network"||e.type==="server-error"||e.type==="socket-error"){setStatus("No connection. Check the internet.");setTimeout(()=>{try{peer.reconnect()}catch{}},4000)}})};
     open();
+    /* watchdog: phones pause pages in the background; keep the game listed with the server */
+    const heal=()=>{if(!peer)return;if(peer.destroyed){open();return}if(peer.disconnected){setStatus("Reconnecting…");try{peer.reconnect()}catch{peer.destroy();open()}}};
+    setInterval(heal,5000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)heal()});window.addEventListener("online",heal);window.addEventListener("pageshow",heal);
     return{kind:"live",presence:async o=>{mine=Object.assign({},mine,o);if(o.g)for(const c of conns)if(c.open)try{c.send({g:o.g})}catch{}emit()},onPeers:fn=>{subs.push(fn);setTimeout(emit,0)}}}
   let conn=null;const peer=new Peer();
   const dial=()=>{if(peer.destroyed)return;if(peer.disconnected){try{peer.reconnect()}catch{}}
