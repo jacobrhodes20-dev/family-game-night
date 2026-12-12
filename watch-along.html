@@ -276,9 +276,9 @@ function act(p,a){const ph=H.ph;
   else if(a.t==="tvote"&&H.trib?.stage==="vote"){const t=H.trib;if(p.id!==H.imm||true){const el=H.pl.filter(x=>x.id!==p.id&&x.id!==H.imm);if(el.some(x=>x.id===a.tg)){t.v[p.id]=a.tg;if(H.pl.every(x=>t.v[x.id]||!H.pl.some(y=>y.id!==x.id&&y.id!==H.imm)))readVotes()}}}
   else if(a.t==="reveal"&&ph==="game"&&H.done.T&&(!H.tw2||H.done.T2)&&(!H.tv||H.trib?.stage==="done")){if(fin())H.ph="fin";else reveal()}
   else if(a.t==="finres"&&ph==="fin"&&CAST.includes(a.win)){H.fres={win:a.win,f:(a.f||[]).filter(x=>CAST.includes(x)&&x!==a.win)};reveal()}
-  else if(a.t==="lobby"&&ph==="lobby")lobbyDo(a.k,a.v);
+  else if(a.t==="lobby")lobbyDo(a.k,a.v);
   else if(a.t==="nextep"&&ph==="rev"){if(H.ep<13)H.ep++;H.ph="lobby";H.rv=null}}
-function lobbyDo(k,v){if(H.ph!=="lobby")return;
+function lobbyDo(k,v){if(H.ph!=="lobby"&&!(k==="tv"&&H.ph==="game"&&!H.done.V&&!H.trib))return;
   if(k==="ep"&&EPS.includes(+v))H.ep=+v;
   else if(k==="tv")H.tv=!H.tv;
   else if(k==="bot"){if(bot()){H.pl=H.pl.filter(x=>x.id!==BOT);log("Claude left the game")}else addBot()}
@@ -417,8 +417,8 @@ function render(){
     main=host+`<div class="panel"><p class="disp" style="font-size:26px">You scored ${r.total} tonight</p>${g.rv._out?.length?`<p style="margin-top:8px">${g.ep===13?"Winner":"Out on the show"}: ${g.rv._out.map(n=>tok(n)).join("")}</p>`:""}${r.lines.map(l=>`<div class="${l[0]==="✓"?"ok":l[0]==="✗"||l.includes("−")?"no":""}">${esc(l)}</div>`).join("")}</div>
     <div class="panel"><h2>Standings</h2><table><thead><tr><th>Player</th><th>Tonight</th><th>Season</th></tr></thead><tbody>${ranked.map(p=>`<tr><td>${esc(p.n)}</td><td>${g.rv[p.id].total}</td><td><b>${g.sea[p.id]?.t||0}</b></td></tr>`).join("")}</tbody></table></div>
     <button id="nextep" style="width:100%">${g.ep<13?(g.ep===12?"Set up the finale":`Set up episode ${g.ep+1}`):"Back to setup"}</button>`}
-  const keep=$("#puz")?.value,foc=document.activeElement?.id==="puz",whf=document.activeElement?.id==="wh",opn=$("#opts")?.open,twd=$("#twd")?.open;
-  app.innerHTML=`<div class="wrap">${head}${main}</div>`;if(opn&&$("#opts"))$("#opts").open=true;if(twd&&$("#twd"))$("#twd").open=true;
+  const keep=$("#puz")?.value,foc=document.activeElement?.id==="puz",whf=document.activeElement?.id==="wh",opn=$("#opts")?.open,twd=$("#twd")?.open,gop=$("#gopts")?.open;
+  app.innerHTML=`<div class="wrap">${head}${main}${g&&me&&g.ph!=="lobby"?gameOpts(g):""}</div>`;if(opn&&$("#opts"))$("#opts").open=true;if(twd&&$("#twd"))$("#twd").open=true;if(gop&&$("#gopts"))$("#gopts").open=true;
   if(keep!=null&&$("#puz")){$("#puz").value=keep;if(foc)$("#puz").focus()}
   if($("#wh")&&S.whDraft!=null){$("#wh").value=S.whDraft}if(whf&&$("#wh")){const w=$("#wh");w.focus();w.setSelectionRange(w.value.length,w.value.length)}
   bind(g,me);
@@ -433,6 +433,8 @@ function renderBase(g){
 function scores(g){const gone=outBefore(g.ep);const tot=p=>(g.sea?.[p.id]?.t||0)+p.ep;
   return`<div style="margin-bottom:8px">`+g.pl.slice().sort((a,b)=>tot(b)-tot(a)).map(p=>{const i=g.pl.indexOf(p),al=p.pk.filter(x=>!gone.includes(x));
     return`<div class="prow"><div class="av" style="background:${PCOL[i%8]}">${esc(initials(p.n))}</div><div><div class="nm">${esc(p.n)}</div><div class="sub">${p.pk.length?al.map(tokSpan).join("")+` ${al.length} of ${p.pk.length} picks left`:"No picks"}. Tonight ${p.ep}${g.done?.T?"":p.pred?", predicted":""}</div></div><div class="sc">${tot(p)}</div></div>`}).join("")+`</div>`}
+function gameOpts(g){const tvOk=g.ph==="game"&&!g.done?.V&&!g.trib;
+  return`<details id="gopts" style="margin-top:6px"><summary>Options</summary><div class="chips" style="margin:6px 0">${AI?`<button class="chip plain ${g.hostOn?"on":""}" id="hoston">Claude hosts</button>`:""}<button class="chip plain ${VOICE()?"on":""}" id="voice">Read aloud on this phone</button>${tvOk?`<button class="chip plain ${g.tv?"on":""}" id="tv">Our tribal vote</button>`:""}</div><p class="status">Claude plays and the episode number can be changed between episodes, on the setup screen.</p></details>`}
 function picksBlock(g){const me=g?.pl?.find(p=>p.id===S.pid);const gone=g?outBefore(g.ep):[];
   if(me?.lk)return`<div class="panel"><p><b>Your picks are locked for the season</b></p><div>${me.pk.map(n=>tok(n,gone.includes(n))).join("")}</div></div>`;
   return`<div class="panel"><h2>Your picks (${S.picks.length} of 4)</h2><p class="status">Pick the castaways you chose at the start of the season. Purple was Savu, yellow was Toka. They lock when your first episode starts.</p><div class="chips">${CAST.map(n=>`<button class="chip ${S.picks.includes(n)?"on":""}" data-pk="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div></div>`}
