@@ -65,6 +65,10 @@ label{font-weight:600;color:var(--brass2);font-size:15px}
 .btnlike{font:700 17px Barlow,sans-serif;border-radius:12px;padding:13px 20px;min-height:50px;cursor:pointer;color:#2a0f04;background:linear-gradient(180deg,#ff8a4c,#e4572e 55%,#c9431f);box-shadow:inset 0 1px 0 rgba(255,230,190,.6),0 2px 0 #6a210b;display:inline-flex;align-items:center}
 .btnlike.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .sheet{z-index:7}
+.maskgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 6px}
+.mpick{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;box-shadow:none;padding:6px 2px;min-height:0;color:var(--mute);border-radius:12px}
+.mpick:active{transform:none;box-shadow:none}.mpick .avi{width:58px;height:58px}.mpick small{font-size:12px;font-weight:600;line-height:1.1}
+.mpick.on{background:rgba(255,180,60,.14);color:var(--brass2)}.mpick.on .avi{box-shadow:0 0 0 2px var(--bg2),0 0 0 4px var(--torch2)}
 /* big moments */
 .moment{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:24px;background:radial-gradient(70% 60% at 50% 55%,rgba(60,25,8,.93),rgba(8,5,3,.98));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:mfade .35s ease-out;cursor:pointer}
 .mcard{position:relative;text-align:center;max-width:420px;animation:mpop .5s cubic-bezier(.2,1.4,.4,1)}
@@ -206,7 +210,7 @@ const RULES=`<div class="rules">
 <h3>1. Your picks</h3><ol><li>Pick up to 4 castaways, the ones you chose at the start of the season. They lock when your first episode starts, and earlier episodes are counted right away.</li><li>Each pick still in after an episode: +1 before the merge, +2 after it, +3 at episode 12.</li><li>Bonuses: +${MERGE} each for making the merge, +${IMM} for each immunity win, +${FIN} for each finalist, +${WIN} for the winner.</li></ol>
 <h3>2. Home challenges</h3><ol><li>When the show's reward challenge starts, anyone taps <b>Reward challenge</b>. When the immunity challenge starts, anyone taps <b>Immunity challenge</b>.</li><li>The game picks Reaction, Memory or Puzzle at random. Everyone gets the identical challenge.</li><li><b>Reaction:</b> tap the moment the screen says TAP. Too early and you're out. <b>Memory:</b> watch the colors flash, then repeat them. Each round adds one. <b>Puzzle:</b> unscramble a castaway's name.</li><li>The winner gets +${CH}. No reward challenge on the show? Skip it.</li></ol>
 <h3>3. Predict the boot</h3><ol><li>Any time before the show's tribal council, pick who you think goes home. You can change your mind until someone taps <b>Tribal council</b>, which locks everyone's pick.</li><li>Right: +${PRED}. In a double elimination, either name counts. At the finale, predict the winner instead.</li></ol>
-<h3>Your avatar</h3><ol><li>Tap your picture at the top left to change it. Take a selfie or choose a photo and it turns into a cartoon on your phone. The photo itself never leaves your phone, only the small cartoon.</li><li>No photo? You get your own carved tribal mask.</li></ol>
+<h3>Your avatar</h3><ol><li>Tap your picture at the top left to change it. Take a selfie or choose a photo and it turns into a cartoon on your phone. The photo itself never leaves your phone, only the small cartoon.</li><li>Or pick one of 20 carved masks. Until you choose, you get a mask picked from your name.</li></ol>
 <h3>Twists</h3><ol><li>Every episode has a <b>Twists</b> menu under the moment buttons. It's always there, so it never gives anything away.</li><li><b>Second tribal council:</b> if the show holds two tribals, tap it. Everyone makes a second prediction, which locks when someone taps <b>Second tribal</b>. Each correct call is +${PRED}.</li><li><b>Bonus challenge:</b> an extra home challenge for any extra competition on the show. Win it: +${CH}.</li><li><b>No reward challenge tonight:</b> skips the reward challenge.</li></ol>
 <h3>Our tribal (optional)</h3><ol><li>Turn it on in Options to add a vote among the players after the show's tribal. The immunity challenge winner is safe. Most votes loses ${SNUFF} points. A tie is broken at random.</li></ol>
 <h3>Claude, the computer player (optional)</h3><ol><li>Turn on <b>Claude plays</b> in Options to add a computer player that lives in the game. It drafts 4 castaways at random and scores like everyone else.</li><li>It enters every challenge with a believable result, so it can win, including immunity.</li><li>It predicts the boot at random. It never sees the sealed results.</li><li>At our tribal it votes for the season leader, and it can be voted out like anyone else.</li><li>When Claude hosts is available, Claude thinks for itself instead: it makes a real boot prediction, and at our tribal it weighs the standings, who has voted for it before and any <b>whispers</b> you send it. Win it over and it may vote with you. It explains its vote after the votes are read.</li></ol>
@@ -417,39 +421,121 @@ function maskSVG(name,col){const h=hashN(name),r=k=>(h>>>k)&7;
   const mouth=[`<path d="M34 72 Q50 82 66 72 Q50 76 34 72Z" fill="#140a04"/>`,`<rect x="36" y="70" width="28" height="7" rx="2" fill="#140a04"/><path d="M40 70v7M46 70v7M52 70v7M58 70v7" stroke="${w1}" stroke-width="1.5"/>`,`<path d="M38 74 L50 68 L62 74 L50 80Z" fill="#140a04"/>`][r(9)%3];
   const paint=[`<path d="M20 30 L36 34 M80 30 L64 34" stroke="${col}" stroke-width="4" stroke-linecap="round"/>`,`<path d="M50 14 L50 30 M44 18 L56 18" stroke="${col}" stroke-width="4" stroke-linecap="round"/>`,`<path d="M18 56 Q26 62 34 56 M66 56 Q74 62 82 56" stroke="${col}" stroke-width="4" fill="none" stroke-linecap="round"/>`,`<circle cx="50" cy="24" r="5" fill="${col}"/><path d="M22 58h10M68 58h10" stroke="${col}" stroke-width="4" stroke-linecap="round"/>`][r(12)%4];
   return`<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="w${h}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${w1}"/><stop offset="1" stop-color="${w2}"/></linearGradient></defs><path d="${shape}" fill="url(#w${h})" stroke="#1d1209" stroke-width="3"/><path d="M30 14 Q50 20 70 14" stroke="rgba(255,230,190,.25)" stroke-width="2" fill="none"/>${paint}${eyes}<path d="M50 50 L46 62 L54 62Z" fill="${w2}"/>${mouth}</svg>`}
+/* 20 carved masks. Each is a combination of shape, wood, paint, eyes, nose, mouth and an extra. */
+const MW=[["#9a6332","#5e3a18"],["#b07a42","#6b4420"],["#6e4424","#3e2410"],["#8c5c3a","#4f3320"],["#a88a5c","#5f4a2c"]];
+const MSHAPE={
+ oval:"M50 8 C76 8 88 30 87 54 C86 80 70 95 50 95 C30 95 14 80 13 54 C12 30 24 8 50 8Z",
+ shield:"M50 6 L86 20 L83 66 Q72 86 50 96 Q28 86 17 66 L14 20Z",
+ tall:"M30 6 H70 Q82 6 82 20 V82 Q82 95 70 95 H30 Q18 95 18 82 V20 Q18 6 30 6Z",
+ round:"M50 10 A42 42 0 1 1 49.9 10Z",
+ diamond:"M50 4 L90 46 L50 97 L10 46Z",
+ leaf:"M50 4 C84 22 90 54 72 80 C64 91 56 96 50 97 C44 96 36 91 28 80 C10 54 16 22 50 4Z"};
+const MEYES={
+ almond:`<path d="M24 44 Q34 33 45 44 Q34 51 24 44Z M55 44 Q66 33 76 44 Q66 51 55 44Z" fill="#140a04"/>`,
+ slant:`<path d="M22 38 L45 46 L24 51Z M78 38 L55 46 L76 51Z" fill="#140a04"/>`,
+ hollow:`<circle cx="35" cy="44" r="9" fill="#140a04"/><circle cx="65" cy="44" r="9" fill="#140a04"/><circle cx="35" cy="44" r="12" fill="none" stroke="P" stroke-width="2.5"/><circle cx="65" cy="44" r="12" fill="none" stroke="P" stroke-width="2.5"/>`,
+ angry:`<path d="M22 36 L44 42 M78 36 L56 42" stroke="#140a04" stroke-width="5" stroke-linecap="round"/><ellipse cx="35" cy="47" rx="7" ry="4.5" fill="#140a04"/><ellipse cx="65" cy="47" rx="7" ry="4.5" fill="#140a04"/>`,
+ spiral:`<path d="M35 44 m-8 0 a8 8 0 1 0 8 -8 a5 5 0 1 0 -5 5" stroke="#140a04" stroke-width="3.5" fill="none"/><path d="M65 44 m8 0 a8 8 0 1 1 -8 -8 a5 5 0 1 1 5 5" stroke="#140a04" stroke-width="3.5" fill="none"/>`,
+ sleepy:`<path d="M24 46 Q34 52 45 46 M55 46 Q66 52 76 46" stroke="#140a04" stroke-width="4.5" fill="none" stroke-linecap="round"/>`};
+const MNOSE={tri:`<path d="M50 50 L44 63 L56 63Z" fill="D"/>`,broad:`<path d="M45 50 Q50 47 55 50 L59 63 Q50 68 41 63Z" fill="D"/>`,line:`<path d="M50 48 V62" stroke="D" stroke-width="4" stroke-linecap="round"/>`};
+const MMOUTH={
+ grin:`<path d="M32 71 Q50 84 68 71 Q50 77 32 71Z" fill="#140a04"/>`,
+ teeth:`<rect x="34" y="69" width="32" height="10" rx="3" fill="#140a04"/><path d="M40 69v10M46 69v10M52 69v10M58 69v10" stroke="#e8d6b0" stroke-width="2"/>`,
+ oh:`<ellipse cx="50" cy="75" rx="8" ry="10" fill="#140a04"/>`,
+ tongue:`<path d="M34 70 Q50 80 66 70 Q50 74 34 70Z" fill="#140a04"/><path d="M44 74 Q50 90 56 74Z" fill="#d84a3a"/>`,
+ fang:`<path d="M34 72 H66" stroke="#140a04" stroke-width="5" stroke-linecap="round"/><path d="M38 72 L41 80 L44 72Z M56 72 L59 80 L62 72Z" fill="#efe2c4"/>`,
+ flat:`<path d="M36 73 Q50 70 64 73" stroke="#140a04" stroke-width="5" fill="none" stroke-linecap="round"/>`};
+const MEXTRA={
+ none:"",
+ feathers:`<g stroke="#1d1209" stroke-width="1.5"><path d="M50 12 L44 -6 L52 -2Z" fill="P"/><path d="M38 14 L26 -2 L36 0Z" fill="#f2e6c8"/><path d="M62 14 L74 -2 L64 0Z" fill="#f2e6c8"/><path d="M28 20 L12 8 L22 6Z" fill="P"/><path d="M72 20 L88 8 L78 6Z" fill="P"/></g>`,
+ horns:`<path d="M24 22 Q8 10 10 -4 Q18 8 32 14Z M76 22 Q92 10 90 -4 Q82 8 68 14Z" fill="#efe2c4" stroke="#1d1209" stroke-width="2"/>`,
+ tusks:`<path d="M26 80 Q18 92 26 98 Q28 88 34 84Z M74 80 Q82 92 74 98 Q72 88 66 84Z" fill="#efe2c4" stroke="#1d1209" stroke-width="1.5"/>`,
+ crown:`<path d="M22 20 L28 4 L36 16 L44 0 L50 14 L56 0 L64 16 L72 4 L78 20Z" fill="P" stroke="#1d1209" stroke-width="2"/>`,
+ gem:`<path d="M50 20 L56 27 L50 34 L44 27Z" fill="P" stroke="#1d1209" stroke-width="1.5"/>`,
+ scars:`<path d="M20 56 L32 60 M20 62 L32 66 M80 56 L68 60 M80 62 L68 66" stroke="P" stroke-width="3.5" stroke-linecap="round"/>`,
+ bands:`<path d="M16 30 Q50 22 84 30 M16 36 Q50 28 84 36" stroke="P" stroke-width="4" fill="none"/>`,
+ dots:`<g fill="P"><circle cx="26" cy="60" r="3"/><circle cx="31" cy="66" r="3"/><circle cx="74" cy="60" r="3"/><circle cx="69" cy="66" r="3"/><circle cx="50" cy="22" r="3.5"/></g>`,
+ leaves:`<g fill="#3f7a3a" stroke="#1d1209" stroke-width="1.2"><path d="M14 40 Q-2 30 4 14 Q16 24 18 38Z"/><path d="M86 40 Q102 30 96 14 Q84 24 82 38Z"/><path d="M50 8 Q42 -6 50 -10 Q58 -6 50 8Z"/></g>`};
+const MASKS=[
+ {s:"oval",w:0,p:"#e4572e",e:"almond",n:"tri",m:"grin",x:"bands",name:"Firestarter"},
+ {s:"shield",w:1,p:"#f2e6c8",e:"slant",n:"broad",m:"teeth",x:"none",name:"Chief"},
+ {s:"tall",w:2,p:"#3fb6a8",e:"hollow",n:"line",m:"oh",x:"feathers",name:"Lookout"},
+ {s:"round",w:3,p:"#ffd27a",e:"spiral",n:"tri",m:"tongue",x:"dots",name:"Trickster"},
+ {s:"diamond",w:4,p:"#c0392b",e:"angry",n:"broad",m:"fang",x:"tusks",name:"Boar"},
+ {s:"leaf",w:0,p:"#7cc576",e:"sleepy",n:"line",m:"flat",x:"leaves",name:"Jungle"},
+ {s:"oval",w:2,p:"#f2e6c8",e:"angry",n:"tri",m:"teeth",x:"horns",name:"Ram"},
+ {s:"shield",w:4,p:"#9b59b6",e:"almond",n:"line",m:"grin",x:"gem",name:"Mystic"},
+ {s:"tall",w:1,p:"#e4572e",e:"slant",n:"broad",m:"fang",x:"scars",name:"Warrior"},
+ {s:"round",w:0,p:"#3fb6a8",e:"hollow",n:"tri",m:"oh",x:"bands",name:"Wave"},
+ {s:"diamond",w:3,p:"#ffd27a",e:"almond",n:"line",m:"tongue",x:"crown",name:"Sun King"},
+ {s:"leaf",w:2,p:"#e4572e",e:"spiral",n:"broad",m:"grin",x:"feathers",name:"Phoenix"},
+ {s:"oval",w:4,p:"#2f2f2f",e:"sleepy",n:"tri",m:"flat",x:"dots",name:"Night Owl"},
+ {s:"shield",w:0,p:"#7cc576",e:"angry",n:"broad",m:"teeth",x:"horns",name:"Beast"},
+ {s:"tall",w:3,p:"#f2e6c8",e:"almond",n:"line",m:"oh",x:"bands",name:"Ghost"},
+ {s:"round",w:1,p:"#c0392b",e:"slant",n:"tri",m:"fang",x:"tusks",name:"Predator"},
+ {s:"diamond",w:0,p:"#3fb6a8",e:"hollow",n:"broad",m:"grin",x:"gem",name:"Oracle"},
+ {s:"leaf",w:4,p:"#ffd27a",e:"almond",n:"line",m:"teeth",x:"crown",name:"Royal"},
+ {s:"oval",w:1,p:"#9b59b6",e:"spiral",n:"broad",m:"tongue",x:"scars",name:"Wild Card"},
+ {s:"shield",w:2,p:"#e4572e",e:"hollow",n:"tri",m:"flat",x:"leaves",name:"Castaway"}];
+function maskByIndex(i){const m=MASKS[i%MASKS.length],[w1,w2]=MW[m.w],id="m"+i;const P=m.p,D=w2;
+  const f=s=>s.replace(/="P"/g,`="${P}"`).replace(/="D"/g,`="${D}"`);
+  return`<svg viewBox="-8 -12 116 116" aria-hidden="true"><defs><radialGradient id="${id}" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="${w1}"/><stop offset="1" stop-color="${w2}"/></radialGradient></defs>${f(MEXTRA[m.x]).includes("leaves")?"":""}${m.x==="feathers"||m.x==="horns"||m.x==="crown"||m.x==="leaves"?f(MEXTRA[m.x]):""}<path d="${MSHAPE[m.s]}" fill="url(#${id})" stroke="#1d1209" stroke-width="3"/><path d="${MSHAPE[m.s]}" fill="none" stroke="rgba(255,235,200,.18)" stroke-width="1.2" transform="translate(50 50) scale(.9) translate(-50 -50)"/>${m.x!=="feathers"&&m.x!=="horns"&&m.x!=="crown"&&m.x!=="leaves"?f(MEXTRA[m.x]):""}${f(MEYES[m.e])}${f(MNOSE[m.n])}${f(MMOUTH[m.m])}</svg>`}
+const MASKV="data:image/x-mask;",maskOf=v=>typeof v==="string"&&v.startsWith(MASKV)?(parseInt(v.slice(MASKV.length))||0)%MASKS.length:null;
 const CLAUDE_AV=`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#2a160b" stroke="#c9a35c" stroke-width="3"/><path d="M50 18 C62 34 70 44 66 60 C64 70 57 76 50 76 C43 76 36 70 34 60 C30 44 40 36 44 26 C46 34 48 38 52 40 C54 32 52 26 50 18Z" fill="#f2622d"/><path d="M50 40 C56 50 60 56 58 64 C57 69 54 72 50 72 C46 72 43 69 42 64 C41 58 45 54 48 48 C49 52 50 54 52 55 C53 50 52 46 50 40Z" fill="#ffd27a"/></svg>`;
 function avatar(p,g,cls=""){if(!p)return"";const i=(g?.pl||[]).findIndex(x=>x.id===p.id);const col=PCOL[(i<0?0:i)%8];
-  const inner=p.bot?CLAUDE_AV:S.av[p.id]?`<img src="${S.av[p.id]}" alt="">`:maskSVG(p.n,col);
+  const v=S.av[p.id],mi=maskOf(v);
+  const inner=p.bot?CLAUDE_AV:mi!=null?maskByIndex(mi):v?`<img src="${v}" alt="">`:maskByIndex(hashN(p.n)%MASKS.length);
   return`<span class="avi ${cls}" style="--pc:${col}">${inner}</span>`}
 function watchAvatars(g){if(!DBX?.avSub)return;for(const p of g.pl||[]){if(p.bot||S.avSubbed[p.id])continue;S.avSubbed[p.id]=1;
   DBX.avSub(p.id,v=>{const ok=typeof v==="string"&&v.startsWith("data:image/");if(ok)S.av[p.id]=v;else delete S.av[p.id];if(!S.mem?.busy)render()})}}
-/* photo -> cartoon: smooth, flatten colors, ink the edges */
-function cartoonize(img){const N=192,c=document.createElement("canvas");c.width=c.height=N;const x=c.getContext("2d",{willReadFrequently:true});
+/* v2 photo -> cartoon: edge-preserving smoothing, k-means color flattening, XDoG ink lines */
+function cartoonize(img,opt={}){const N=224,c=document.createElement("canvas");c.width=c.height=N;const x=c.getContext("2d",{willReadFrequently:true});
   const s0=Math.min(img.width,img.height);x.drawImage(img,(img.width-s0)/2,(img.height-s0)/2,s0,s0,0,0,N,N);
-  const src=x.getImageData(0,0,N,N),d=src.data,L=N*N;
-  const blur=(a,rad)=>{const o=new Float32Array(a.length);for(let ch=0;ch<3;ch++){for(let y=0;y<N;y++)for(let x0=0;x0<N;x0++){let s=0,n=0;for(let k=-rad;k<=rad;k++){const xx=Math.min(N-1,Math.max(0,x0+k));s+=a[(y*N+xx)*4+ch];n++}o[(y*N+x0)*4+ch]=s/n}
-      for(let x0=0;x0<N;x0++)for(let y=0;y<N;y++){let s=0,n=0;for(let k=-rad;k<=rad;k++){const yy=Math.min(N-1,Math.max(0,y+k));s+=o[(yy*N+x0)*4+ch];n++}a[(y*N+x0)*4+ch]=s/n}}return a};
-  const f=new Float32Array(d);blur(f,2);blur(f,2);
-  const g0=new Float32Array(L);const gb=new Float32Array(d);blur(gb,1);for(let i=0;i<L;i++)g0[i]=.299*gb[i*4]+.587*gb[i*4+1]+.114*gb[i*4+2];
-  const lv=6,q=v=>Math.round(v/255*(lv-1))*(255/(lv-1));
-  for(let y=0;y<N;y++)for(let x0=0;x0<N;x0++){const i=y*N+x0,j=i*4;let r=f[j],gg=f[j+1],b=f[j+2];
-    const m=(r+gg+b)/3;r=m+(r-m)*1.45;gg=m+(gg-m)*1.45;b=m+(b-m)*1.45;r=(r-128)*1.1+132;gg=(gg-128)*1.1+128;b=(b-128)*1.1+118;
-    r=q(Math.max(0,Math.min(255,r)));gg=q(Math.max(0,Math.min(255,gg)));b=q(Math.max(0,Math.min(255,b)));
-    let e=0;if(x0>0&&y>0&&x0<N-1&&y<N-1){const G=(a,bq)=>g0[(y+bq)*N+(x0+a)];const gx=-G(-1,-1)-2*G(-1,0)-G(-1,1)+G(1,-1)+2*G(1,0)+G(1,1),gy=-G(-1,-1)-2*G(0,-1)-G(1,-1)+G(-1,1)+2*G(0,1)+G(1,1);e=Math.hypot(gx,gy)}
-    const ink=Math.max(0,Math.min(1,(e-60)/90));d[j]=r*(1-ink)+26*ink;d[j+1]=gg*(1-ink)+15*ink;d[j+2]=b*(1-ink)+8*ink}
-  x.putImageData(src,0,0);const out=document.createElement("canvas");out.width=out.height=150;out.getContext("2d").drawImage(c,0,0,150,150);return out.toDataURL("image/jpeg",.8)}
+  const id=x.getImageData(0,0,N,N),d=id.data,L=N*N;
+  let R=new Float32Array(L),G=new Float32Array(L),B=new Float32Array(L);for(let i=0;i<L;i++){R[i]=d[i*4];G[i]=d[i*4+1];B[i]=d[i*4+2]}
+  /* light auto-levels so dim selfies aren't muddy */
+  let lo=255,hi=0;const lum=new Float32Array(L);for(let i=0;i<L;i++){lum[i]=.299*R[i]+.587*G[i]+.114*B[i]}
+  const hist=new Uint32Array(256);for(let i=0;i<L;i++)hist[lum[i]|0]++;let acc=0;for(let v=0;v<256;v++){acc+=hist[v];if(acc>L*.01){lo=v;break}}acc=0;for(let v=255;v>=0;v--){acc+=hist[v];if(acc>L*.01){hi=v;break}}
+  const sc=Math.min(1.35,255/Math.max(40,hi-lo));lo=Math.min(lo,30);for(let i=0;i<L;i++){R[i]=Math.min(255,Math.max(0,(R[i]-lo)*sc));G[i]=Math.min(255,Math.max(0,(G[i]-lo)*sc));B[i]=Math.min(255,Math.max(0,(B[i]-lo)*sc))}
+  /* bilateral smoothing */
+  const bil=(rad,ss,sr)=>{const nR=new Float32Array(L),nG=new Float32Array(L),nB=new Float32Array(L);const ws=[];for(let dy=-rad;dy<=rad;dy++)for(let dx=-rad;dx<=rad;dx++)ws.push([dx,dy,Math.exp(-(dx*dx+dy*dy)/(2*ss*ss))]);const k2=1/(2*sr*sr);
+    for(let y=0;y<N;y++)for(let xx=0;xx<N;xx++){const i=y*N+xx,r0=R[i],g0=G[i],b0=B[i];let sw=0,ar=0,ag=0,ab=0;
+      for(const [dx,dy,w0] of ws){const X=xx+dx,Y=y+dy;if(X<0||Y<0||X>=N||Y>=N)continue;const j=Y*N+X,dr=R[j]-r0,dg=G[j]-g0,db=B[j]-b0;const w=w0*Math.exp(-(dr*dr+dg*dg+db*db)*k2);sw+=w;ar+=R[j]*w;ag+=G[j]*w;ab+=B[j]*w}
+      nR[i]=ar/sw;nG[i]=ag/sw;nB[i]=ab/sw}R=nR;G=nG;B=nB};
+  bil(3,3,26);bil(3,3,26);bil(2,2,20);
+  /* k-means color flattening */
+  const K=opt.k||9;const cen=[];const idx=Array.from({length:L},(_,i)=>i).filter(i=>i%3===0);
+  const sortedIdx=idx.slice().sort((a,b)=>(R[a]+G[a]+B[a])-(R[b]+G[b]+B[b]));for(let k=0;k<K;k++){const j=sortedIdx[Math.floor((k+.5)/K*sortedIdx.length)];cen.push([R[j],G[j],B[j]])}
+  const lab=new Uint8Array(L);
+  for(let it=0;it<8;it++){const sum=cen.map(()=>[0,0,0,0]);for(const i of idx){let bk=0,bd=1e12;for(let k=0;k<K;k++){const a=R[i]-cen[k][0],b=G[i]-cen[k][1],e=B[i]-cen[k][2],dd=a*a+b*b+e*e;if(dd<bd){bd=dd;bk=k}}const s=sum[bk];s[0]+=R[i];s[1]+=G[i];s[2]+=B[i];s[3]++}
+    for(let k=0;k<K;k++)if(sum[k][3])cen[k]=[sum[k][0]/sum[k][3],sum[k][1]/sum[k][3],sum[k][2]/sum[k][3]]}
+  for(let i=0;i<L;i++){let bk=0,bd=1e12;for(let k=0;k<K;k++){const a=R[i]-cen[k][0],b=G[i]-cen[k][1],e=B[i]-cen[k][2],dd=a*a+b*b+e*e;if(dd<bd){bd=dd;bk=k}}lab[i]=bk}
+  /* tidy: majority filter removes speckles */
+  const lab2=new Uint8Array(L);for(let y=0;y<N;y++)for(let xx=0;xx<N;xx++){const cnt=new Uint8Array(K);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=Math.min(N-1,Math.max(0,xx+dx)),Y=Math.min(N-1,Math.max(0,y+dy));cnt[lab[Y*N+X]]++}let bk=lab[y*N+xx],bc=0;for(let k=0;k<K;k++)if(cnt[k]>bc){bc=cnt[k];bk=k}lab2[y*N+xx]=bk}
+  /* boost palette: richer, a touch warmer */
+  const pal=cen.map(([r,g,b])=>{const m=(r+g+b)/3,s=1.15;return[Math.min(255,Math.max(0,m+(r-m)*s+2)),Math.min(255,Math.max(0,m+(g-m)*s)),Math.min(255,Math.max(0,m+(b-m)*s-2))]});
+  /* XDoG lines on the smoothed luminance */
+  const Y0=new Float32Array(L);for(let i=0;i<L;i++)Y0[i]=(.299*R[i]+.587*G[i]+.114*B[i])/255;
+  const gauss=(src,sig)=>{const r=Math.ceil(sig*3),k=[];let ks=0;for(let i=-r;i<=r;i++){const v=Math.exp(-i*i/(2*sig*sig));k.push(v);ks+=v}const t=new Float32Array(L),o=new Float32Array(L);
+    for(let y=0;y<N;y++)for(let xx=0;xx<N;xx++){let a=0;for(let i=-r;i<=r;i++){const X=Math.min(N-1,Math.max(0,xx+i));a+=src[y*N+X]*k[i+r]}t[y*N+xx]=a/ks}
+    for(let y=0;y<N;y++)for(let xx=0;xx<N;xx++){let a=0;for(let i=-r;i<=r;i++){const Y=Math.min(N-1,Math.max(0,y+i));a+=t[Y*N+xx]*k[i+r]}o[y*N+xx]=a/ks}return o};
+  const g1=gauss(Y0,1.0),g2=gauss(Y0,1.6);const tau=opt.tau||.985,eps=opt.eps??-.004,phi=opt.phi||160;
+  for(let i=0;i<L;i++){const D=g1[i]-tau*g2[i];const line=D>=eps?1:Math.max(0,1+Math.tanh(phi*(D-eps)));const [r,g,b]=pal[lab2[i]];
+    d[i*4]=r*line+28*(1-line);d[i*4+1]=g*line+16*(1-line);d[i*4+2]=b*line+10*(1-line)}
+  x.putImageData(id,0,0);const out=document.createElement("canvas");out.width=out.height=160;const ox=out.getContext("2d");ox.imageSmoothingQuality="high";ox.drawImage(c,0,0,160,160);return out.toDataURL("image/jpeg",.85)}
 function avatarSheet(){const g=S.G,me=g?.pl.find(p=>p.id===S.pid);if(!me)return;const o=document.createElement("div");o.className="over sheet";
   const draw=(preview)=>{o.innerHTML=`<div class="wrap" style="max-width:440px"><div class="top" style="align-items:center"><h2 style="margin:0">Your avatar</h2><button class="ghost small" id="avx">Close</button></div>
     <div class="panel" style="text-align:center"><div class="avbig">${preview?`<span class="avi"><img src="${preview}" alt="Cartoon preview"></span>`:avatar(me,g)}</div>
-    ${preview?`<p>Here's your cartoon. Everyone in the game will see it.</p><div class="row" style="justify-content:center"><button id="avok">Use this</button><button class="ghost" id="avagain">Try another photo</button></div>`
-    :`<p class="mute">Take a selfie and it turns into a cartoon, or keep your carved mask.</p><div class="row" style="justify-content:center"><label class="btnlike" for="avcam">Take a selfie</label><label class="btnlike ghost" for="avpick">Choose a photo</label></div>${S.av[me.id]?`<p style="margin-top:12px"><a href="#" id="avmask">Go back to my mask</a></p>`:""}`}
+    ${preview?`<p>Here's your cartoon. Everyone in the game will see it.</p><p class="status" style="margin-top:-4px">Tip: face the light, fill the frame with your face, plain background.</p><div class="row" style="justify-content:center"><button id="avok">Use this</button><button class="ghost" id="avagain">Try another photo</button></div>`
+    :`<h3 style="margin:4px 0 10px">Pick a mask</h3><div class="maskgrid">${MASKS.map((m,i)=>`<button class="mpick ${maskOf(S.av[me.id])===i?"on":""}" data-mask="${i}" aria-label="${esc(m.name)} mask"><span class="avi">${maskByIndex(i)}</span><small>${esc(m.name)}</small></button>`).join("")}</div>
+      <h3 style="margin:18px 0 6px">Or make a cartoon of yourself</h3><p class="mute" style="margin:0 0 10px">Your photo stays on your phone. Only the small cartoon is shared.</p><div class="row" style="justify-content:center"><label class="btnlike" for="avcam">Take a selfie</label><label class="btnlike ghost" for="avpick">Choose a photo</label></div>`}
     <input type="file" accept="image/*" capture="user" id="avcam" hidden><input type="file" accept="image/*" id="avpick" hidden><p class="status" id="avmsg"></p></div></div>`;
     o.querySelector("#avx").onclick=()=>o.remove();
-    const load=e=>{const file=e.target.files?.[0];if(!file)return;o.querySelector("#avmsg").textContent="Drawing your cartoon…";const url=URL.createObjectURL(file);const im=new Image();
-      im.onload=()=>{try{const out=cartoonize(im);URL.revokeObjectURL(url);draw(out)}catch(err){o.querySelector("#avmsg").textContent="That photo didn't work. Try another."}};im.onerror=()=>{o.querySelector("#avmsg").textContent="That photo couldn't be opened. Try another."};im.src=url};
+    const load=e=>{const file=e.target.files?.[0];if(!file)return;o.querySelector("#avmsg").textContent="Drawing your cartoon… this takes a few seconds.";const url=URL.createObjectURL(file);const im=new Image();
+      im.onload=()=>setTimeout(()=>{try{const out=cartoonize(im);URL.revokeObjectURL(url);draw(out)}catch(err){o.querySelector("#avmsg").textContent="That photo didn't work. Try another."}},30);im.onerror=()=>{o.querySelector("#avmsg").textContent="That photo couldn't be opened. Try another."};im.src=url};
     o.querySelector("#avcam")?.addEventListener("change",load);o.querySelector("#avpick")?.addEventListener("change",load);
     if(preview){o.querySelector("#avok").onclick=async()=>{S.av[me.id]=preview;try{await DBX.avSet(me.id,preview)}catch{}o.remove();render()};o.querySelector("#avagain").onclick=()=>draw(null)}
-    const mk=o.querySelector("#avmask");if(mk)mk.onclick=async e=>{e.preventDefault();delete S.av[me.id];try{await DBX.avSet(me.id,null)}catch{}o.remove();render()}};
+    o.querySelectorAll("[data-mask]").forEach(b=>b.onclick=async()=>{const v=MASKV+b.dataset.mask;S.av[me.id]=v;try{await DBX.avSet(me.id,v)}catch{}o.remove();render()})};
   draw(null);document.body.appendChild(o)}
 
 /* ---------- big moments: a full-screen card when something happens ---------- */
