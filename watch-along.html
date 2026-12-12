@@ -171,6 +171,7 @@ const RULES=`<div class="rules">
 <h3>3. Predict the boot</h3><ol><li>Any time before the show's tribal council, pick who you think goes home. You can change your mind until someone taps <b>Tribal council</b>, which locks everyone's pick.</li><li>Right: +${PRED}. In a double elimination, either name counts. At the finale, predict the winner instead.</li></ol>
 <h3>Our tribal (optional)</h3><ol><li>Turn it on in Options to add a vote among the players after the show's tribal. The immunity challenge winner is safe. Most votes loses ${SNUFF} points. A tie is broken at random.</li></ol>
 <h3>Claude, the computer player (optional)</h3><ol><li>Turn on <b>Claude plays</b> in Options to add a computer player that lives in the game. It drafts 4 castaways at random and scores like everyone else.</li><li>It enters every challenge with a believable result, so it can win, including immunity.</li><li>It predicts the boot at random. It never sees the sealed results.</li><li>At our tribal it always votes for the season leader, and it can be voted out like anyone else.</li></ol>
+<h3>Claude, your host (optional)</h3><ol><li>Turn on <b>Claude hosts</b> in Options and Claude comments as the night goes: the opening, each challenge, tribal, our vote and the recap. Turn on <b>Read aloud on this phone</b> to hear it.</li><li>The host only sees your names, scores and what happens in your game. It never sees the show's results, so it can't spoil anything.</li></ol>
 <h3>The reveal</h3><p>After the episode, anyone taps <b>Reveal</b>. Your picks and predictions are checked against the sealed results, and the standings update.</p></div>`;
 const app=$("#app");
 const S={own:ls.get("wa.own",false),base:ls.get("wa.base",false),code:ls.get("wa.code",""),name:ls.get("wa.name",""),pid:ls.get("wa.pid",null)||(()=>{const p=Math.random().toString(36).slice(2,10);ls.set("wa.pid",p);return p})(),picks:ls.get("wa.picks",[]),seq:ls.get("wa.seq",0),q:[],room:null,G:null,status:"",seen:{},mem:null,tabScores:false};
@@ -200,7 +201,8 @@ async function getDB(){if(DBX)return DBX;if(LOCAL)return DBX=localDB();
   for(let i=1;;i++){try{return DBX=await fbDB()}catch(e){console.warn(e);setStatus("Can't reach the game server. Check the internet. Trying again…");await new Promise(r=>setTimeout(r,Math.min(15000,2000*i)))}}}
 /* change the shared game: fn runs on the newest copy; if two phones change it at once, it simply runs again */
 function mutate(fn){if(!DBX||!S.code)return Promise.resolve();
-  return DBX.tx(S.code,g=>{if(!g)return null;H=g;H.pl=H.pl||[];H.log=H.log||[];H.done=H.done||{};H.sea=H.sea||{};try{fn()}catch(e){console.warn(e)}H.v=(H.v||0)+1;return H})
+  return DBX.tx(S.code,g=>{S.aiKind=null;if(!g)return null;H=g;H.pl=H.pl||[];H.log=H.log||[];H.done=H.done||{};H.sea=H.sea||{};try{fn()}catch(e){console.warn(e)}H.v=(H.v||0)+1;return H})
+    .then(r=>{if(r?.committed&&S.aiKind){const k=S.aiKind;S.aiKind=null;callHost(k)}return r})
     .catch(e=>{console.warn(e);setStatus("Couldn't save that. Check the internet and try again.")})}
 const newCode=()=>Array.from({length:4},()=>"BCDFGHJKLMNPRSTVWXZ"[rnd(19)]).join("");
 function joinMe(){let p=pl(S.pid);
@@ -296,7 +298,7 @@ function endCh(){const c=H.ch;if(!c||c.done)return;c.done=1;const ent=Object.ent
   else log(`Nobody won the ${c.slot==="R"?"reward":"immunity"} challenge${c.type==="puz"?`. It was ${c.ans}`:""}`)}
 const LIM={tap:20000,mem:120000,puz:90000};
 function tick(){const c=H.ch;if(c&&!c.done){botChallenge(c);if(!c.done&&Date.now()-c.at>LIM[c.type])endCh()}
-  const t=H.trib;if(t&&t.stage==="read"&&Date.now()>=(t.doneAt||0))t.stage="done"}
+  const t=H.trib;if(t&&t.stage==="read"&&Date.now()>=(t.doneAt||0)){t.stage="done";hostSay("vote")}}
 /* every phone watches the clock; whichever notices first saves the change */
 function tickCheck(){const g=S.G;if(!g||S.tickBusy)return;const now=Date.now();let need=false;const c=g.ch;
   if(c&&!c.done){if(now-c.at>LIM[c.type])need=true;if(g.pl.some(p=>p.bot)&&c.res?.bot==null&&now>=(c.botAt||0))need=true}
@@ -318,15 +320,14 @@ function startEp(){for(const p of H.pl){Object.assign(p,{ep:0,pred:null,lines:[]
   Object.assign(H,{ph:"game",done:{},ch:null,imm:null,trib:null,rv:null,fres:null,host:null});botPredict();log(fin()?"Finale started":`Episode ${H.ep} started`);pub();hostSay("open")}
 function send(a){return mutate(()=>{const me=pl(S.pid);if(me)act(me,a);else if(/^(reveal|nextep|finres|lobby)$/.test(a.t))act({id:"_x",n:"",ep:0,lines:[]},a)})}
 
-/* ---------- Claude as host (optional) ---------- */
-let SAMPLE=null,TTS=null,hostQ=Promise.resolve();
-(async()=>{try{SAMPLE=await window.claude?.use?.("sample")}catch{}try{TTS=await window.claude?.use?.("tts")}catch{}if(S.own&&H)render()})();
-const HOSTP=`You are the host of a family game night: a simple phone game played while the family watches an episode of a reality competition show. You are an original host character. Never name, quote or imitate any real TV host. Family-friendly, warm, a little dramatic. Use only the facts given. Reply with one to three short spoken sentences, no quotation marks, no emoji.`;
-function hostSay(kind,extra){if(!H.hostOn||!SAMPLE)return;const facts=`Players and season scores: ${H.pl.map(p=>`${p.n} ${(H.sea[p.id]?.t||0)+p.ep}`).join(", ")}. Recent: ${H.log.slice(0,4).join(" | ")}.`;
-  const ask={open:"Welcome everyone to tonight's episode and name the season leader.",ch:`React to this: ${extra}.`,tribal:"Predictions are locked for tribal council. Build a little suspense.",recap:`Recap the night: ${extra}.`}[kind];
-  hostQ=hostQ.then(async()=>{try{const{text}=await SAMPLE(`${HOSTP}\n\n${facts}\n\n${ask}`,{modelTier:"quick",cache:false});H.host=String(text).trim().slice(0,400);pub();speak(H.host)}catch(e){if(e?.code==="not_granted"||e?.code==="sampling_disabled"){H.hostOn=false;pub()}}})}
-function speak(t){if(!H.voice||!TTS||!t)return;(TTS.active?.()?TTS.add:TTS.speak)(t.slice(0,1900),{voice:"rounded"}).catch(()=>{})}
-function speakVotes(t){if(!H.voice||!TTS)return;const L=t.reads.map((id,i)=>({text:`${["First","Second","Third","Fourth","Fifth","Sixth","Seventh","Eighth"][i]} vote: ${pl(id)?.n}.`,voice:"rounded"}));if(t.res.out)L.push({text:`${pl(t.res.out)?.n}, you've been voted out tonight.`,voice:"rounded"});if(L.length)TTS.speak(L).catch(()=>{})}
+/* ---------- Claude as host (optional; needs the Cloudflare function at api/host) ---------- */
+let AI=false;
+if(!LOCAL)fetch("api/host",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{AI=!!j?.ok;render()}).catch(()=>{});
+function hostSay(kind){if(H.hostOn)S.aiKind=kind}
+function callHost(kind){if(!AI)return;fetch("api/host",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:S.code,kind})}).catch(()=>{})}
+const VOICE=()=>ls.get("wa.voice",false);
+function say(lines){if(!VOICE()||!window.speechSynthesis)return;try{speechSynthesis.cancel();for(const t of lines){const u=new SpeechSynthesisUtterance(t);speechSynthesis.speak(u)}}catch{}}
+function speakVotes(){}
 
 /* ---------- boot ---------- */
 async function boot(){S.loaded=false;render();
@@ -338,6 +339,8 @@ async function boot(){S.loaded=false;render();
       const me=g.pl.find(p=>p.id===S.pid);
       if(me){if(!S.mem?.busy&&Array.isArray(me.pk)&&(me.lk||me.pk.length)){S.picks=me.pk.slice();ls.set("wa.picks",S.picks)}}
       else if(!(g.kick||[]).includes(S.pid)&&!S.joining){S.joining=true;mutate(joinMe).finally(()=>{S.joining=false})}}
+    if(g){if(g.hostOn&&g.host&&g.hostAt&&g.hostAt!==S.heardAt){if(S.heardAt!==undefined)say([g.host]);S.heardAt=g.hostAt}else if(S.heardAt===undefined)S.heardAt=g.hostAt||0;
+      const t=g.trib;if(t?.stage==="read"&&t.at&&t.at!==S.tribAt){S.tribAt=t.at;const nm=id=>g.pl.find(p=>p.id===id)?.n||"";say(t.reads.map((id,i)=>`${["First","Second","Third","Fourth","Fifth","Sixth","Seventh","Eighth"][i]} vote: ${nm(id)}.`).concat(t.res?.out?[`${nm(t.res.out)}, you've been voted out tonight.`]:[]))}}
     S.G=g;render()});
   if(!boot.t){boot.t=1;setInterval(tickCheck,1000);setInterval(()=>{if(S.G?.trib?.stage==="read")render()},700)}
 }
@@ -346,7 +349,7 @@ async function boot(){S.loaded=false;render();
 function setupPanel(g){return `<div class="panel" style="display:grid;gap:12px"><h2>Set up</h2>
       <div><p>Episode you're about to watch</p><div class="chips">${EPS.map(e=>`<button class="chip plain ${g.ep===e?"on":""}" data-e="${e}">${e===13?"Finale":e}</button>`).join("")}</div></div>
       <p class="mute">Game code <b style="font-size:22px;color:var(--torch2)">${esc(g.code)}</b>${S.status&&S.own?` <span class="status">(${esc(S.status)})</span>`:""}. ${g.pl.length} in: ${g.pl.map(p=>esc(p.n)).join(", ")}.</p>
-      <details id="opts"><summary>Options</summary>${g.pl.some(p=>p.id!==S.pid&&!p.bot)?`<p class="status" style="margin:8px 0 4px">Remove a player:</p><div class="chips" style="margin:0 0 6px">${g.pl.filter(p=>p.id!==S.pid&&!p.bot).map(p=>`<button class="chip plain" data-rm="${esc(p.id)}">✕ ${esc(p.n)}</button>`).join("")}</div>`:""}<div class="chips" style="margin:6px 0"><button class="chip plain ${g.pl.some(p=>p.bot)?"on":""}" id="botp">Claude plays (computer player)</button><button class="chip plain ${g.tv?"on":""}" id="tv">Our tribal vote</button>${SAMPLE?`<button class="chip plain ${g.hostOn?"on":""}" id="hoston">Claude hosts</button><button class="chip plain ${g.voice?"on":""}" id="voice" ${g.hostOn&&TTS?"":"disabled"}>Read it aloud</button>`:""}</div>${SAMPLE?`<p class="status">Claude hosting uses the Claude account on this phone and only sees names, scores and challenge results.</p>`:""}</details>
+      <details id="opts"><summary>Options</summary>${g.pl.some(p=>p.id!==S.pid&&!p.bot)?`<p class="status" style="margin:8px 0 4px">Remove a player:</p><div class="chips" style="margin:0 0 6px">${g.pl.filter(p=>p.id!==S.pid&&!p.bot).map(p=>`<button class="chip plain" data-rm="${esc(p.id)}">✕ ${esc(p.n)}</button>`).join("")}</div>`:""}<div class="chips" style="margin:6px 0"><button class="chip plain ${g.pl.some(p=>p.bot)?"on":""}" id="botp">Claude plays (computer player)</button><button class="chip plain ${g.tv?"on":""}" id="tv">Our tribal vote</button>${AI?`<button class="chip plain ${g.hostOn?"on":""}" id="hoston">Claude hosts</button>`:""}<button class="chip plain ${VOICE()?"on":""}" id="voice">Read aloud on this phone</button></div>${AI?`<p class="status">The host only sees your names, scores and what happens in your game, never the show's results.</p>`:""}</details>
       <button id="go">Start the episode</button></div>`}
 
 function render(){
@@ -411,7 +414,7 @@ function bind(g,me){
   all("[data-pk]",b=>{const n=b.dataset.pk;S.picks=S.picks.includes(n)?S.picks.filter(x=>x!==n):S.picks.concat(n).slice(-4);ls.set("wa.picks",S.picks);const pk=S.picks.slice(0,4);if(S.G)mutate(()=>{const m=pl(S.pid);if(m&&!m.lk)m.pk=pk});render()});
   const LB=(k,v)=>mutate(()=>lobbyDo(k,v));
   if(me){all("[data-e]",b=>LB("ep",+b.dataset.e));on("go",()=>LB("go"));all("[data-rm]",b=>LB("rm",b.dataset.rm));on("tv",()=>LB("tv"));on("botp",()=>LB("bot"))}
-  if(me){on("hoston",()=>mutate(()=>{H.hostOn=!H.hostOn;if(!H.hostOn)H.voice=false}));on("voice",()=>mutate(()=>{H.voice=!H.voice}))}
+  if(me){on("hoston",()=>mutate(()=>{H.hostOn=!H.hostOn;if(!H.hostOn)H.voice=false}));on("voice",()=>{ls.set("wa.voice",!VOICE());render()})}
   if(!me)return;
   all("[data-mo]",b=>send({t:"moment",m:b.dataset.mo}));
   on("skipR",()=>send({t:"moment",m:"Rs"}));
