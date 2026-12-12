@@ -345,7 +345,7 @@ function callBot(kind){if(!AI)return;const g=S.G||H;const alive=g?(g.ep===13?CAS
   fetch("api/host",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:S.code,kind,alive})}).catch(()=>{})}
 function callHost(kind){if(!AI)return;fetch("api/host",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:S.code,kind})}).catch(()=>{})}
 const VOICE=()=>ls.get("wa.voice",false);
-function say(lines){if(!VOICE()||!window.speechSynthesis)return;try{speechSynthesis.cancel();for(const t of lines){const u=new SpeechSynthesisUtterance(t);speechSynthesis.speak(u)}}catch{}}
+function say(lines,force){if((!VOICE()&&!force)||!window.speechSynthesis)return;try{speechSynthesis.cancel();for(const t of lines){const u=new SpeechSynthesisUtterance(t);speechSynthesis.speak(u)}}catch{}}
 function speakVotes(){}
 
 /* ---------- boot ---------- */
@@ -378,7 +378,7 @@ function render(){
   if(!g||!me){app.innerHTML=`<div class="wrap"><h2>Hi ${esc(S.name)}</h2><div class="panel"><p>${g?((g.kick||[]).includes(S.pid)?"You were removed from this game.":"Joining…"):S.loaded&&S.code?`There's no game with code ${esc(S.code)}. Check the code with whoever started it.`:S.code?`Opening game ${esc(S.code)}…`:"Starting a new game…"}</p>${S.status?`<p class="status">${esc(S.status)}</p>`:""}<div class="row"><button class="ghost" id="over">Start over</button><button class="ghost" id="rules">How to play</button></div></div>${picksBlock(null)}</div>`;bind(g,me);return}
   const seaT=(g.sea?.[me.id]?.t||0)+(g.ph==="game"?me.ep:0);const own=true;
   const head=`<div class="top"><div><h2 style="margin:0">${esc(me.n)}</h2><span class="status">${g.ep===13?"Finale":`Episode ${g.ep}`}, game ${esc(g.code)}</span><div class="links"><a href="#" id="lv">Leave</a><a href="#" id="rules">How to play</a></div></div><div class="score">${seaT}<div class="status">season points</div></div></div>`;
-  const host=g.host&&g.hostOn?`<div class="panel" style="border-left:6px solid var(--torch2)"><p class="status" style="margin:0 0 4px">Your host</p><p style="margin:0;font-size:17px">${esc(g.host)}</p></div>`:"";
+  const host=g.host&&g.hostOn?`<div class="panel" style="border-left:6px solid var(--torch2)"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:4px"><p class="status" style="margin:0">Your host</p>${window.speechSynthesis?`<button class="ghost small" id="playhost" aria-label="Play the host's line out loud">▶ Play</button>`:""}</div><p style="margin:0;font-size:17px">${esc(g.host)}</p></div>`:"";
   let main="";
   if(g.ph==="lobby"){
     main=own?setupPanel(g)+picksBlock(g)
@@ -445,7 +445,7 @@ function bind(g,me){
   all("[data-pk]",b=>{const n=b.dataset.pk;S.picks=S.picks.includes(n)?S.picks.filter(x=>x!==n):S.picks.concat(n).slice(-4);ls.set("wa.picks",S.picks);const pk=S.picks.slice(0,4);if(S.G)mutate(()=>{const m=pl(S.pid);if(m&&!m.lk)m.pk=pk});render()});
   const LB=(k,v)=>mutate(()=>lobbyDo(k,v));
   if(me){all("[data-e]",b=>LB("ep",+b.dataset.e));on("go",()=>LB("go"));all("[data-rm]",b=>LB("rm",b.dataset.rm));on("tv",()=>LB("tv"));on("botp",()=>LB("bot"))}
-  if(me){on("hoston",()=>mutate(()=>{H.hostOn=!H.hostOn;if(!H.hostOn)H.voice=false}));on("voice",()=>{ls.set("wa.voice",!VOICE());render()})}
+  if(me){on("hoston",()=>mutate(()=>{H.hostOn=!H.hostOn;if(!H.hostOn)H.voice=false}));on("voice",()=>{const v=!VOICE();ls.set("wa.voice",v);if(v)say(["Read aloud is on. You will hear the host on this phone."],true);else{try{speechSynthesis.cancel()}catch{}}render()});on("playhost",()=>{if(S.G?.host)say([S.G.host],true)})}
   if(!me)return;
   all("[data-mo]",b=>send({t:"moment",m:b.dataset.mo}));
   all("[data-tw]",b=>send({t:"twist",k:b.dataset.tw}));
