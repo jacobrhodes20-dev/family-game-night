@@ -265,6 +265,7 @@ function act(p,a){const ph=H.ph;
   if(a.t==="moment"&&ph==="game"&&!H.done[a.m]){moment(a.m,p)}
   else if(a.t==="pred"&&ph==="game"&&!H.done.T&&(fin()?CAST.includes(a.c):alive().includes(a.c)))p.pred=a.c;
   else if(a.t==="whisper"&&ph==="game"&&!H.trib){H.pitch=H.pitch||{};const x=String(a.x||"").trim().slice(0,160);if(x)H.pitch[p.id]=x;else delete H.pitch[p.id]}
+  else if(a.t==="lock"&&H.ph!=="lobby"&&!p.lk&&p.pk.length){p.lk=1;let b=0;for(let e=1;e<H.ep;e++)b+=pickPts(p.pk,e).pts;seaOf(p).t+=b;seaOf(p).n=p.n;log(`${p.n} joined late and locked their picks${b?`: +${b} for earlier episodes`:""}`)}
   else if(a.t==="pred2"&&ph==="game"&&H.tw2&&!H.done.T2&&alive().includes(a.c))p.pred2=a.c;
   else if(a.t==="twist"&&ph==="game")twist(a.k,p);
   else if(a.t==="res"&&H.ch&&a.id===H.ch.id&&H.ch.res[p.id]==null){const c=H.ch;let v=1e12;
@@ -408,7 +409,8 @@ function render(){
       else{const shown=t.reads.filter((r,i)=>Date.now()-t.at>i*1800+500);trib=`<div class="panel"><h2>Reading the votes</h2><div class="votes">${shown.map((id,i)=>`<div class="vote${Date.now()-t.at-(i*1800+500)<650?" new":""}"><small>Vote ${i+1}</small>${esc(g.pl.find(p=>p.id===id)?.n)}</div>`).join("")}</div>${t.stage==="done"?`<p class="verdict">${t.res.out?`${esc(g.pl.find(p=>p.id===t.res.out)?.n)} is voted out tonight${t.res.tie?" (tie, broken at random)":""}.`:"Nobody voted."}</p>${t.botWhy?`<p class="status" style="margin-top:6px">Claude: “${esc(t.botWhy)}”</p>`:""}`:""}</div>`}}
     const canReveal=d.T&&(!g.tw2||d.T2)&&(!g.tv||g.trib?.stage==="done");
     const rev=canReveal?`<button id="reveal" style="width:100%;margin-bottom:12px">${g.ep===13?"Enter the winner":"Reveal the episode"}</button>`:"";
-    main=mom+host+live+trib+rev+pred2+pred+whisper+scores(g)+`<details><summary>What happened</summary><div class="log">${g.log.map(l=>`<div>${esc(l)}</div>`).join("")}</div></details>`;
+    const late=me.lk||me.bot?"":`<div class="panel hot"><h2>You joined mid-episode</h2><p>Pick your 4 castaways below, then lock them in. You'll get points for earlier episodes right away, and tonight's pick points at the reveal.</p><button id="lockpk" ${S.picks.length?"":"disabled"} style="width:100%">Lock in my picks (${S.picks.length} of 4)</button></div>${picksBlock(g)}`;
+    main=late+mom+host+live+trib+rev+pred2+pred+whisper+scores(g)+`<details><summary>What happened</summary><div class="log">${g.log.map(l=>`<div>${esc(l)}</div>`).join("")}</div></details>`;
   }else if(g.ph==="fin"){const left=CAST.filter(n=>!outBefore(13).includes(n));const f=S.fin||{win:null,f:[]};
     main=`<div class="panel" style="display:grid;gap:10px"><h2>Who won the season?</h2><div class="chips">${left.map(n=>`<button class="chip ${f.win===n?"on":""}" data-fw="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div><p>Everyone else who sat in the final:</p><div class="chips">${left.filter(n=>n!==f.win).map(n=>`<button class="chip ${f.f.includes(n)?"on":""}" data-ff="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div><button id="finok" ${f.win?"":"disabled"}>Score the season</button></div>`}
   else if(g.ph==="rev"){const r=g.rv[me.id];const ranked=g.pl.slice().sort((a,b)=>(g.sea[b.id]?.t||0)-(g.sea[a.id]?.t||0));
@@ -446,6 +448,7 @@ function bind(g,me){
   all("[data-mo]",b=>send({t:"moment",m:b.dataset.mo}));
   all("[data-tw]",b=>send({t:"twist",k:b.dataset.tw}));
   all("[data-pr2]",b=>send({t:"pred2",c:b.dataset.pr2}));
+  on("lockpk",()=>send({t:"lock"}));
   on("whgo",()=>{const x=$("#wh")?.value||"";S.whDraft=null;send({t:"whisper",x})});
   const wh=$("#wh");if(wh)wh.oninput=()=>{S.whDraft=wh.value};
   all("[data-pr]",b=>send({t:"pred",c:b.dataset.pr}));
