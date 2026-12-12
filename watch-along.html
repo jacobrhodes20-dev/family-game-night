@@ -353,6 +353,7 @@ function setupPanel(g){return `<div class="panel" style="display:grid;gap:12px">
       <button id="go">Start the episode</button></div>`}
 
 function render(){
+  if(!S.code&&!S.creating)return; // still on the start screen
   if(S.mem?.busy)return; // never redraw during a memory round
   const g=S.G,me=g?.pl?.find(p=>p.id===S.pid);
   if(!g||!me){app.innerHTML=`<div class="wrap"><h2>Hi ${esc(S.name)}</h2><div class="panel"><p>${g?((g.kick||[]).includes(S.pid)?"You were removed from this game.":"Joining…"):S.loaded&&S.code?`There's no game with code ${esc(S.code)}. Check the code with whoever started it.`:S.code?`Opening game ${esc(S.code)}…`:"Starting a new game…"}</p>${S.status?`<p class="status">${esc(S.status)}</p>`:""}<div class="row"><button class="ghost" id="over">Start over</button><button class="ghost" id="rules">How to play</button></div></div>${picksBlock(null)}</div>`;bind(g,me);return}
