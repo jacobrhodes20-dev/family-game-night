@@ -199,10 +199,11 @@ async function connect(code){
     return{kind:"live",presence:async o=>{mine=Object.assign({},mine,o);if(o.g)for(const c of conns)if(c.open)try{c.send({g:o.g})}catch{}emit()},onPeers:fn=>{subs.push(fn);setTimeout(emit,0)}}}
   let conn=null;const peer=new Peer();
   const dial=()=>{if(peer.destroyed)return;if(peer.disconnected){try{peer.reconnect()}catch{}}
-    conn=peer.connect(PEER_ID(code),{reliable:true});
-    conn.on("open",()=>{setStatus("Connected");if(mine.p)conn.send({p:mine.p})});
-    conn.on("data",d=>{if(d&&d.g){hostPr={g:d.g};emit()}});
-    conn.on("close",()=>{setStatus("Lost the game. Reconnecting…");setTimeout(dial,3000)})};
+    const c=peer.connect(PEER_ID(code),{reliable:true});conn=c;let tries=(dial.n=(dial.n||0)+1);
+    setTimeout(()=>{if(conn===c&&!c.open){try{c.close()}catch{}setStatus(`Still looking for game ${code} (try ${tries}). Keep the phone that started it open on the game.`);dial()}},12000);
+    c.on("open",()=>{dial.n=0;setStatus("Connected");if(mine.p)c.send({p:mine.p})});
+    c.on("data",d=>{if(d&&d.g){hostPr={g:d.g};emit()}});
+    c.on("close",()=>{if(conn!==c)return;setStatus("Lost the game. Reconnecting…");setTimeout(dial,3000)})};
   peer.on("open",()=>{setStatus("Looking for the game…");dial()});
   peer.on("error",e=>{if(e.type==="peer-unavailable"){setStatus(`Can't find game ${code} yet. Is the phone that started it open? Retrying…`);setTimeout(dial,4000)}else if(e.type==="network"||e.type==="server-error"||e.type==="socket-error")setStatus("No connection. Check the internet.")});
   return{kind:"live",presence:async o=>{mine=Object.assign({},mine,o);if(conn?.open&&o.p)try{conn.send({p:mine.p})}catch{}emit()},onPeers:fn=>{subs.push(fn);setTimeout(emit,0)}}}
