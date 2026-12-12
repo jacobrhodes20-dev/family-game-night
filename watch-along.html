@@ -48,6 +48,43 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{o
 input,textarea{font:17px Barlow,sans-serif;resize:vertical;padding:13px 15px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--ink);width:100%;box-shadow:inset 0 2px 6px rgba(0,0,0,.45)}
 input::placeholder{color:color-mix(in oklab,var(--ink) 38%,transparent)}
 label{font-weight:600;color:var(--brass2);font-size:15px}
+/* avatars */
+.avi{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;overflow:hidden;flex:none;background:radial-gradient(circle at 50% 35%,#3a2414,#1d1209);box-shadow:0 0 0 2px var(--bg2),0 0 0 3.5px var(--pc,var(--brass))}
+.avi svg,.avi img{width:100%;height:100%;display:block;object-fit:cover}
+.avi.xs{width:24px;height:24px;box-shadow:0 0 0 1.5px var(--pc,var(--brass))}.avi.sm{width:32px;height:32px}.avi.md{width:46px;height:46px}.avi.xl{width:132px;height:132px;box-shadow:0 0 0 4px var(--bg),0 0 0 7px var(--pc,var(--brass)),0 0 40px rgba(255,150,60,.45)}
+.meid{display:flex;gap:12px;align-items:center}
+.avbtn{position:relative;padding:0;min-height:0;background:none;box-shadow:none;border-radius:50%}
+.avbtn:active{transform:none;box-shadow:none}
+.avedit{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:700;background:var(--brass);color:var(--char);border-radius:6px;padding:0 5px;line-height:15px}
+.prow .avi{width:46px;height:46px}
+.lineup{display:flex;flex-wrap:wrap;gap:10px 14px;margin:6px 0 2px}.lu{display:flex;align-items:center;gap:7px;font-weight:600}
+.vrow{display:flex;align-items:center;gap:10px}.vote .avi{box-shadow:0 0 0 2px #e8d2a2,0 0 0 3.5px #1d1209}
+.chip .avi.xs{margin:-2px 2px -2px -4px}
+.winrow{display:flex;gap:12px;align-items:center}
+.avbig{display:grid;place-items:center;margin:6px 0 14px}.avbig .avi{width:150px;height:150px;box-shadow:0 0 0 4px var(--bg2),0 0 0 7px var(--brass),0 0 40px rgba(255,150,60,.35)}
+.btnlike{font:700 17px Barlow,sans-serif;border-radius:12px;padding:13px 20px;min-height:50px;cursor:pointer;color:#2a0f04;background:linear-gradient(180deg,#ff8a4c,#e4572e 55%,#c9431f);box-shadow:inset 0 1px 0 rgba(255,230,190,.6),0 2px 0 #6a210b;display:inline-flex;align-items:center}
+.btnlike.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.sheet{z-index:7}
+/* big moments */
+.moment{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:24px;background:radial-gradient(70% 60% at 50% 55%,rgba(60,25,8,.93),rgba(8,5,3,.98));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:mfade .35s ease-out;cursor:pointer}
+.mcard{position:relative;text-align:center;max-width:420px;animation:mpop .5s cubic-bezier(.2,1.4,.4,1)}
+.mkick{font-family:var(--hand);font-size:22px;color:var(--brass2);margin:0 0 4px;transform:rotate(-2deg)}
+.mtitle{font-size:clamp(44px,13vw,72px);background:linear-gradient(180deg,#fff4d8,#f1dcae 48%,#c99a52);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #000) drop-shadow(0 0 26px rgba(255,140,50,.4));margin:0}
+.msub{font-size:19px;color:var(--ink);margin:10px 0 0}
+.mtap{margin-top:22px}
+.mav{display:grid;place-items:center;margin-bottom:16px}
+.mtorches{display:flex;justify-content:center;gap:120px;margin-bottom:6px}.mtorches .torch{transform:scale(1.6);transform-origin:50% 100%;margin-top:24px}
+.msnuff{display:flex;justify-content:center;margin-top:64px}.msnuff .torch{transform:scale(1.4);transform-origin:50% 100%}
+.snuff .msnuff .fire{animation:snuff 1.4s 1.6s ease-in forwards}
+.snuff .mav .avi{animation:fadeout 2s 1.8s ease-in forwards}
+@keyframes snuff{to{opacity:0;transform:translateX(-50%) scaleY(.2)}}
+@keyframes fadeout{to{filter:grayscale(1) brightness(.5)}}
+@keyframes mfade{from{opacity:0}}
+@keyframes mpop{from{opacity:0;transform:scale(.85) translateY(10px)}}
+.embers{position:absolute;left:50%;top:40%;width:0;height:0;pointer-events:none}
+.embers i{position:absolute;left:0;top:0;width:6px;height:6px;border-radius:50%;background:radial-gradient(circle,#fff3c4,#ff9a3c 60%,transparent 70%);animation:ember var(--d) ease-out forwards;animation-iteration-count:3}
+@keyframes ember{from{transform:translate(0,0);opacity:1}to{transform:translate(calc(var(--x)*160px),-190px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.moment,.mcard{animation:none}.snuff .msnuff .fire,.snuff .mav .avi{animation:none}}
 .basechk{display:flex;gap:10px;align-items:flex-start;font-weight:400;color:var(--mute);font-size:15px;line-height:1.4}.basechk input{width:20px;height:20px;flex:none;margin:1px 0 0;accent-color:var(--torch)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .panel{position:relative;border-radius:18px;padding:20px;margin-bottom:14px;
@@ -91,7 +128,7 @@ label{font-weight:600;color:var(--brass2);font-size:15px}
 .chip.plain{padding:6px 16px}
 .chip.on{background:linear-gradient(180deg,#ffd27a,#f0a63a);color:var(--char);box-shadow:inset 0 1px 0 rgba(255,250,220,.7),0 4px 14px -6px rgba(255,170,60,.8)}
 .chip.out{opacity:.4;text-decoration:line-through}
-.tok{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;font-weight:800;color:#fff;border:1.5px solid rgba(255,240,210,.75);box-shadow:inset 0 -3px 5px rgba(0,0,0,.25),0 1px 2px rgba(0,0,0,.4);flex:none;text-shadow:0 1px 1px rgba(0,0,0,.35)}
+.tok{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.2) 0 2px,transparent 2px 6px),radial-gradient(circle at 35% 30%,rgba(255,255,255,.35),transparent 60%);width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;font-weight:800;color:#fff;border:1.5px solid rgba(255,240,210,.75);box-shadow:inset 0 -3px 5px rgba(0,0,0,.25),0 1px 2px rgba(0,0,0,.4);flex:none;text-shadow:0 1px 1px rgba(0,0,0,.35)}
 .cw{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;background:rgba(255,235,200,.08);font-weight:600;font-size:14px;margin:2px}
 .cw.out{opacity:.45;text-decoration:line-through}
 .prow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;border-radius:16px;padding:12px 16px;margin-bottom:8px;
@@ -146,7 +183,7 @@ const keys=()=>keyCache||(keyCache=JSON.parse(atob(KEY.split("").reverse().join(
 const CAST=["Aaliyah","Ana","Rob","Patt","Thien An","Jelly","Brady","Kilby","Devin","Jenna","Maggie","Mike","Lewis","Carter","Alexis","Cristian","Eric","Kristin","Linnea","Ori","Sharonda"];
 const SAVU=["Alexis","Ana","Carter","Cristian","Eric","Kristin","Linnea","Ori","Rob","Sharonda"];
 const initials=n=>String(n).split(" ").map(w=>w[0]||"").join("").slice(0,2).toUpperCase();
-const tokSpan=n=>`<span class="tok" style="background:${SAVU.includes(n)?"#7b3fb5":"#c99400"}">${esc(initials(n))}</span>`;
+const tokSpan=n=>`<span class="tok" style="background-color:${SAVU.includes(n)?"#7b3fb5":"#c99400"}">${esc(initials(n))}</span>`;
 const tok=(n,out)=>`<span class="cw ${out?"out":""}">${tokSpan(n)}${esc(n)}</span>`;
 const PCOL=["#ffb347","#7ddcf0","#f28ab2","#a6e37a","#c9a7ff","#ffd84a","#ff9a76","#9fd3c7"];
 const EARLY={1:["Aaliyah"],2:["Ana"],3:["Rob","Patt"]};
@@ -169,6 +206,7 @@ const RULES=`<div class="rules">
 <h3>1. Your picks</h3><ol><li>Pick up to 4 castaways, the ones you chose at the start of the season. They lock when your first episode starts, and earlier episodes are counted right away.</li><li>Each pick still in after an episode: +1 before the merge, +2 after it, +3 at episode 12.</li><li>Bonuses: +${MERGE} each for making the merge, +${IMM} for each immunity win, +${FIN} for each finalist, +${WIN} for the winner.</li></ol>
 <h3>2. Home challenges</h3><ol><li>When the show's reward challenge starts, anyone taps <b>Reward challenge</b>. When the immunity challenge starts, anyone taps <b>Immunity challenge</b>.</li><li>The game picks Reaction, Memory or Puzzle at random. Everyone gets the identical challenge.</li><li><b>Reaction:</b> tap the moment the screen says TAP. Too early and you're out. <b>Memory:</b> watch the colors flash, then repeat them. Each round adds one. <b>Puzzle:</b> unscramble a castaway's name.</li><li>The winner gets +${CH}. No reward challenge on the show? Skip it.</li></ol>
 <h3>3. Predict the boot</h3><ol><li>Any time before the show's tribal council, pick who you think goes home. You can change your mind until someone taps <b>Tribal council</b>, which locks everyone's pick.</li><li>Right: +${PRED}. In a double elimination, either name counts. At the finale, predict the winner instead.</li></ol>
+<h3>Your avatar</h3><ol><li>Tap your picture at the top left to change it. Take a selfie or choose a photo and it turns into a cartoon on your phone. The photo itself never leaves your phone, only the small cartoon.</li><li>No photo? You get your own carved tribal mask.</li></ol>
 <h3>Twists</h3><ol><li>Every episode has a <b>Twists</b> menu under the moment buttons. It's always there, so it never gives anything away.</li><li><b>Second tribal council:</b> if the show holds two tribals, tap it. Everyone makes a second prediction, which locks when someone taps <b>Second tribal</b>. Each correct call is +${PRED}.</li><li><b>Bonus challenge:</b> an extra home challenge for any extra competition on the show. Win it: +${CH}.</li><li><b>No reward challenge tonight:</b> skips the reward challenge.</li></ol>
 <h3>Our tribal (optional)</h3><ol><li>Turn it on in Options to add a vote among the players after the show's tribal. The immunity challenge winner is safe. Most votes loses ${SNUFF} points. A tie is broken at random.</li></ol>
 <h3>Claude, the computer player (optional)</h3><ol><li>Turn on <b>Claude plays</b> in Options to add a computer player that lives in the game. It drafts 4 castaways at random and scores like everyone else.</li><li>It enters every challenge with a believable result, so it can win, including immunity.</li><li>It predicts the boot at random. It never sees the sealed results.</li><li>At our tribal it votes for the season leader, and it can be voted out like anyone else.</li><li>When Claude hosts is available, Claude thinks for itself instead: it makes a real boot prediction, and at our tribal it weighs the standings, who has voted for it before and any <b>whispers</b> you send it. Win it over and it may vote with you. It explains its vote after the votes are read.</li></ol>
@@ -186,18 +224,22 @@ let DBX=null;
 function setStatus(t){if(S.status===t)return;S.status=t;render()}
 function localDB(){const bc=new BroadcastChannel("wadb"),subs={},K=c=>"wadb."+c;
   const read=c=>{try{const v=localStorage.getItem(K(c));return v?JSON.parse(v):null}catch{return null}};
-  const fire=c=>(subs[c]||[]).forEach(f=>f(read(c)));
+  const fire=c=>(subs[c]||[]).forEach(f=>c.startsWith("av:")?f():f(read(c)));
   bc.onmessage=e=>fire(e.data);
   return{sub(c,cb){(subs[c]=subs[c]||[]).push(cb);setTimeout(()=>cb(read(c)),0)},
     async tx(c,fn){const r=fn(read(c));if(r===undefined)return{committed:false,g:read(c)};if(r===null)localStorage.removeItem(K(c));else localStorage.setItem(K(c),JSON.stringify(r));bc.postMessage(c);setTimeout(()=>fire(c),0);return{committed:true,g:read(c)}},
-    onConn(cb){cb(true)}}}
+    onConn(cb){cb(true)},
+    avSub(id,cb){const k="wadb.av."+id;const rd=()=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};(subs["av:"+id]=subs["av:"+id]||[]).push(()=>cb(rd()));setTimeout(()=>cb(rd()),0)},
+    async avSet(id,v){const k="wadb.av."+id;if(v)localStorage.setItem(k,JSON.stringify(v));else localStorage.removeItem(k);bc.postMessage("av:"+id);fire("av:"+id)}}}
 async function fbDB(){if(typeof firebase==="undefined")throw new Error("Firebase didn't load");
   const app=firebase.apps.length?firebase.app():firebase.initializeApp(FB);
   if(!app.auth().currentUser)await app.auth().signInAnonymously();
   const db=app.database(),ref=c=>db.ref("wa/games/"+c),parse=v=>v&&v.s?JSON.parse(v.s):null;
   return{sub(c,cb){ref(c).on("value",s=>cb(parse(s.val())),e=>{console.warn(e);setStatus("Can't read the game. Refresh the page.")})},
     async tx(c,fn){const r=await ref(c).transaction(cur=>{const n=fn(parse(cur));if(n===undefined)return;return n===null?null:{s:JSON.stringify(n)}},undefined,false);return{committed:r.committed,g:parse(r.snapshot.val())}},
-    onConn(cb){db.ref(".info/connected").on("value",s=>cb(!!s.val()))}}}
+    onConn(cb){db.ref(".info/connected").on("value",s=>cb(!!s.val()))},
+    avSub(id,cb){db.ref("wa/av/"+id).on("value",s=>cb(s.val()),()=>{})},
+    async avSet(id,v){await db.ref("wa/av/"+id).set(v||null)}}}
 async function getDB(){if(DBX)return DBX;if(LOCAL)return DBX=localDB();
   for(let i=1;;i++){try{return DBX=await fbDB()}catch(e){console.warn(e);setStatus("Can't reach the game server. Check the internet. Trying again…");await new Promise(r=>setTimeout(r,Math.min(15000,2000*i)))}}}
 /* change the shared game: fn runs on the newest copy; if two phones change it at once, it simply runs again */
@@ -361,14 +403,71 @@ async function boot(){S.loaded=false;render();
       else if(!(g.kick||[]).includes(S.pid)&&!S.joining){S.joining=true;mutate(joinMe).finally(()=>{S.joining=false})}}
     if(g){if(g.hostOn&&g.host&&g.hostAt&&g.hostAt!==S.heardAt){if(S.heardAt!==undefined)say([g.host]);S.heardAt=g.hostAt}else if(S.heardAt===undefined)S.heardAt=g.hostAt||0;
       const t=g.trib;if(t?.stage==="read"&&t.at&&t.at!==S.tribAt){S.tribAt=t.at;const nm=id=>g.pl.find(p=>p.id===id)?.n||"";say(t.reads.map((id,i)=>`${["First","Second","Third","Fourth","Fifth","Sixth","Seventh","Eighth"][i]} vote: ${nm(id)}.`).concat(t.res?.out?[`${nm(t.res.out)}, you've been voted out tonight.`]:[]))}}
-    S.G=g;render()});
+    const prevG=S.G;S.G=g;if(g)watchAvatars(g);render();try{detectMoments(prevG,g)}catch(e){console.warn(e)}});
   if(!boot.t){boot.t=1;setInterval(tickCheck,1000);setInterval(()=>{if(S.G?.trib?.stage==="read")render()},700)}
 }
+
+/* ---------- avatars: a carved mask by default, or your own photo turned into a cartoon ---------- */
+S.av={};S.avSubbed={};
+function hashN(t){let h=2166136261;for(const c of String(t))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+function maskSVG(name,col){const h=hashN(name),r=k=>(h>>>k)&7;
+  const woods=[["#8a5a2b","#5e3a18"],["#a06a35","#6b4420"],["#7a4a22","#4e2e12"],["#946238","#5a3a1c"]],[w1,w2]=woods[r(0)%4];
+  const shape=[`M50 6 C78 6 90 30 88 56 C86 80 70 96 50 96 C30 96 14 80 12 56 C10 30 22 6 50 6Z`,`M50 4 L88 22 L84 70 L50 97 L16 70 L12 22Z`,`M50 5 C80 5 92 26 90 50 C88 76 72 95 50 95 C28 95 12 76 10 50 C8 26 20 5 50 5Z`][r(3)%3];
+  const eyes=[`<path d="M24 44 Q34 34 44 44 Q34 50 24 44Z M56 44 Q66 34 76 44 Q66 50 56 44Z" fill="#140a04"/>`,`<path d="M24 40 L44 46 L24 50Z M76 40 L56 46 L76 50Z" fill="#140a04"/>`,`<ellipse cx="34" cy="44" rx="9" ry="6" fill="#140a04"/><ellipse cx="66" cy="44" rx="9" ry="6" fill="#140a04"/>`][r(6)%3];
+  const mouth=[`<path d="M34 72 Q50 82 66 72 Q50 76 34 72Z" fill="#140a04"/>`,`<rect x="36" y="70" width="28" height="7" rx="2" fill="#140a04"/><path d="M40 70v7M46 70v7M52 70v7M58 70v7" stroke="${w1}" stroke-width="1.5"/>`,`<path d="M38 74 L50 68 L62 74 L50 80Z" fill="#140a04"/>`][r(9)%3];
+  const paint=[`<path d="M20 30 L36 34 M80 30 L64 34" stroke="${col}" stroke-width="4" stroke-linecap="round"/>`,`<path d="M50 14 L50 30 M44 18 L56 18" stroke="${col}" stroke-width="4" stroke-linecap="round"/>`,`<path d="M18 56 Q26 62 34 56 M66 56 Q74 62 82 56" stroke="${col}" stroke-width="4" fill="none" stroke-linecap="round"/>`,`<circle cx="50" cy="24" r="5" fill="${col}"/><path d="M22 58h10M68 58h10" stroke="${col}" stroke-width="4" stroke-linecap="round"/>`][r(12)%4];
+  return`<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="w${h}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${w1}"/><stop offset="1" stop-color="${w2}"/></linearGradient></defs><path d="${shape}" fill="url(#w${h})" stroke="#1d1209" stroke-width="3"/><path d="M30 14 Q50 20 70 14" stroke="rgba(255,230,190,.25)" stroke-width="2" fill="none"/>${paint}${eyes}<path d="M50 50 L46 62 L54 62Z" fill="${w2}"/>${mouth}</svg>`}
+const CLAUDE_AV=`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#2a160b" stroke="#c9a35c" stroke-width="3"/><path d="M50 18 C62 34 70 44 66 60 C64 70 57 76 50 76 C43 76 36 70 34 60 C30 44 40 36 44 26 C46 34 48 38 52 40 C54 32 52 26 50 18Z" fill="#f2622d"/><path d="M50 40 C56 50 60 56 58 64 C57 69 54 72 50 72 C46 72 43 69 42 64 C41 58 45 54 48 48 C49 52 50 54 52 55 C53 50 52 46 50 40Z" fill="#ffd27a"/></svg>`;
+function avatar(p,g,cls=""){if(!p)return"";const i=(g?.pl||[]).findIndex(x=>x.id===p.id);const col=PCOL[(i<0?0:i)%8];
+  const inner=p.bot?CLAUDE_AV:S.av[p.id]?`<img src="${S.av[p.id]}" alt="">`:maskSVG(p.n,col);
+  return`<span class="avi ${cls}" style="--pc:${col}">${inner}</span>`}
+function watchAvatars(g){if(!DBX?.avSub)return;for(const p of g.pl||[]){if(p.bot||S.avSubbed[p.id])continue;S.avSubbed[p.id]=1;
+  DBX.avSub(p.id,v=>{const ok=typeof v==="string"&&v.startsWith("data:image/");if(ok)S.av[p.id]=v;else delete S.av[p.id];if(!S.mem?.busy)render()})}}
+/* photo -> cartoon: smooth, flatten colors, ink the edges */
+function cartoonize(img){const N=192,c=document.createElement("canvas");c.width=c.height=N;const x=c.getContext("2d",{willReadFrequently:true});
+  const s0=Math.min(img.width,img.height);x.drawImage(img,(img.width-s0)/2,(img.height-s0)/2,s0,s0,0,0,N,N);
+  const src=x.getImageData(0,0,N,N),d=src.data,L=N*N;
+  const blur=(a,rad)=>{const o=new Float32Array(a.length);for(let ch=0;ch<3;ch++){for(let y=0;y<N;y++)for(let x0=0;x0<N;x0++){let s=0,n=0;for(let k=-rad;k<=rad;k++){const xx=Math.min(N-1,Math.max(0,x0+k));s+=a[(y*N+xx)*4+ch];n++}o[(y*N+x0)*4+ch]=s/n}
+      for(let x0=0;x0<N;x0++)for(let y=0;y<N;y++){let s=0,n=0;for(let k=-rad;k<=rad;k++){const yy=Math.min(N-1,Math.max(0,y+k));s+=o[(yy*N+x0)*4+ch];n++}a[(y*N+x0)*4+ch]=s/n}}return a};
+  const f=new Float32Array(d);blur(f,2);blur(f,2);
+  const g0=new Float32Array(L);const gb=new Float32Array(d);blur(gb,1);for(let i=0;i<L;i++)g0[i]=.299*gb[i*4]+.587*gb[i*4+1]+.114*gb[i*4+2];
+  const lv=6,q=v=>Math.round(v/255*(lv-1))*(255/(lv-1));
+  for(let y=0;y<N;y++)for(let x0=0;x0<N;x0++){const i=y*N+x0,j=i*4;let r=f[j],gg=f[j+1],b=f[j+2];
+    const m=(r+gg+b)/3;r=m+(r-m)*1.45;gg=m+(gg-m)*1.45;b=m+(b-m)*1.45;r=(r-128)*1.1+132;gg=(gg-128)*1.1+128;b=(b-128)*1.1+118;
+    r=q(Math.max(0,Math.min(255,r)));gg=q(Math.max(0,Math.min(255,gg)));b=q(Math.max(0,Math.min(255,b)));
+    let e=0;if(x0>0&&y>0&&x0<N-1&&y<N-1){const G=(a,bq)=>g0[(y+bq)*N+(x0+a)];const gx=-G(-1,-1)-2*G(-1,0)-G(-1,1)+G(1,-1)+2*G(1,0)+G(1,1),gy=-G(-1,-1)-2*G(0,-1)-G(1,-1)+G(-1,1)+2*G(0,1)+G(1,1);e=Math.hypot(gx,gy)}
+    const ink=Math.max(0,Math.min(1,(e-60)/90));d[j]=r*(1-ink)+26*ink;d[j+1]=gg*(1-ink)+15*ink;d[j+2]=b*(1-ink)+8*ink}
+  x.putImageData(src,0,0);const out=document.createElement("canvas");out.width=out.height=150;out.getContext("2d").drawImage(c,0,0,150,150);return out.toDataURL("image/jpeg",.8)}
+function avatarSheet(){const g=S.G,me=g?.pl.find(p=>p.id===S.pid);if(!me)return;const o=document.createElement("div");o.className="over sheet";
+  const draw=(preview)=>{o.innerHTML=`<div class="wrap" style="max-width:440px"><div class="top" style="align-items:center"><h2 style="margin:0">Your avatar</h2><button class="ghost small" id="avx">Close</button></div>
+    <div class="panel" style="text-align:center"><div class="avbig">${preview?`<span class="avi"><img src="${preview}" alt="Cartoon preview"></span>`:avatar(me,g)}</div>
+    ${preview?`<p>Here's your cartoon. Everyone in the game will see it.</p><div class="row" style="justify-content:center"><button id="avok">Use this</button><button class="ghost" id="avagain">Try another photo</button></div>`
+    :`<p class="mute">Take a selfie and it turns into a cartoon, or keep your carved mask.</p><div class="row" style="justify-content:center"><label class="btnlike" for="avcam">Take a selfie</label><label class="btnlike ghost" for="avpick">Choose a photo</label></div>${S.av[me.id]?`<p style="margin-top:12px"><a href="#" id="avmask">Go back to my mask</a></p>`:""}`}
+    <input type="file" accept="image/*" capture="user" id="avcam" hidden><input type="file" accept="image/*" id="avpick" hidden><p class="status" id="avmsg"></p></div></div>`;
+    o.querySelector("#avx").onclick=()=>o.remove();
+    const load=e=>{const file=e.target.files?.[0];if(!file)return;o.querySelector("#avmsg").textContent="Drawing your cartoon…";const url=URL.createObjectURL(file);const im=new Image();
+      im.onload=()=>{try{const out=cartoonize(im);URL.revokeObjectURL(url);draw(out)}catch(err){o.querySelector("#avmsg").textContent="That photo didn't work. Try another."}};im.onerror=()=>{o.querySelector("#avmsg").textContent="That photo couldn't be opened. Try another."};im.src=url};
+    o.querySelector("#avcam")?.addEventListener("change",load);o.querySelector("#avpick")?.addEventListener("change",load);
+    if(preview){o.querySelector("#avok").onclick=async()=>{S.av[me.id]=preview;try{await DBX.avSet(me.id,preview)}catch{}o.remove();render()};o.querySelector("#avagain").onclick=()=>draw(null)}
+    const mk=o.querySelector("#avmask");if(mk)mk.onclick=async e=>{e.preventDefault();delete S.av[me.id];try{await DBX.avSet(me.id,null)}catch{}o.remove();render()}};
+  draw(null);document.body.appendChild(o)}
+
+/* ---------- big moments: a full-screen card when something happens ---------- */
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function bigMoment(html,{embers=false,snuff=false}={}){if(S.mem?.busy||document.querySelector(".moment"))return;
+  const o=document.createElement("div");o.className="moment"+(snuff?" snuff":"");o.setAttribute("role","status");
+  o.innerHTML=`<div class="mcard">${html}${embers&&!RM?`<div class="embers">${Array.from({length:18},(_,i)=>`<i style="--x:${(Math.random()*2-1).toFixed(2)};--d:${(.6+Math.random()*.9).toFixed(2)}s;--l:${Math.round(Math.random()*100)}%"></i>`).join("")}</div>`:""}<p class="status mtap">Tap to close</p></div>`;
+  o.onclick=()=>o.remove();document.body.appendChild(o);setTimeout(()=>o.remove(),snuff?4200:3200)}
+function detectMoments(prev,g){if(!prev||!g||prev.code!==g.code)return;const nm=id=>g.pl.find(p=>p.id===id);
+  if(prev.ph==="lobby"&&g.ph==="game")bigMoment(`<div class="mtorches"><span class="torch lit"><canvas class="fire" width="80" height="128"></canvas></span><span class="torch lit"><canvas class="fire" width="80" height="128"></canvas></span></div><p class="mkick">Tonight</p><h1 class="mtitle">${g.ep===13?"The finale":`Episode ${g.ep}`}</h1><p class="msub">${g.pl.length} players. ${g.ep===13?"Predict the winner.":"Who goes home?"}</p>`);
+  const c=g.ch,pc=prev.ch;if(c&&c.done&&c.win&&!(pc&&pc.id===c.id&&pc.done)){const w=nm(c.win);if(w)bigMoment(`<div class="mav">${avatar(w,g,"xl")}</div><p class="mkick">${cap(SLOTN[c.slot])} challenge</p><h1 class="mtitle">${esc(w.n)} wins</h1><p class="msub">${c.slot==="I"?"Immunity. Safe tonight.":`+${CH} points`}</p>`,{embers:true})}
+  const t=g.trib,pt=prev.trib;if(t&&t.stage==="done"&&t.res?.out&&!(pt&&pt.stage==="done"&&pt.at===t.at)){const o=nm(t.res.out);if(o)bigMoment(`<div class="mav">${avatar(o,g,"xl")}</div><h1 class="mtitle">${esc(o.n)}</h1><p class="msub">The family has spoken.</p><div class="msnuff"><span class="torch lit"><canvas class="fire" width="80" height="128"></canvas></span></div>`,{snuff:true})}
+  if(prev.ph==="game"&&g.ph==="rev"){const me=g.pl.find(p=>p.id===S.pid);const r=me&&g.rv?.[me.id];bigMoment(`<p class="mkick">Episode ${g.ep===13?"finale":g.ep}</p><h1 class="mtitle">${r?`+${r.total}`:"Scored"}</h1><p class="msub">${r?"your points tonight":""}</p>`,{embers:!!r&&r.total>0})}}
 
 /* ---------- view ---------- */
 function setupPanel(g){return `<div class="panel" style="display:grid;gap:12px"><h2>Set up</h2>
       <div><p>Episode you're about to watch</p><div class="chips">${EPS.map(e=>`<button class="chip plain ${g.ep===e?"on":""}" data-e="${e}">${e===13?"Finale":e}</button>`).join("")}</div></div>
-      <p class="mute">Game code <b style="font-size:22px;color:var(--torch2)">${esc(g.code)}</b>${S.status&&S.own?` <span class="status">(${esc(S.status)})</span>`:""}. ${g.pl.length} in: ${g.pl.map(p=>esc(p.n)).join(", ")}.</p>
+      <p class="mute">Game code <b style="font-size:22px;color:var(--torch2)">${esc(g.code)}</b>${S.status&&S.own?` <span class="status">(${esc(S.status)})</span>`:""}.</p><div class="lineup">${g.pl.map(p=>`<span class="lu">${avatar(p,g,"sm")}<span>${esc(p.n)}</span></span>`).join("")}</div>
       <details id="opts"><summary>Options</summary>${g.owner!==S.pid?`<p class="status" style="margin:8px 0 4px">${esc(g.pl.find(p=>p.id===g.owner)?.n||"Whoever started the game")} controls the game options.</p><div class="chips" style="margin:6px 0"><button class="chip plain ${VOICE()?"on":""}" id="voice">Read aloud on this phone</button></div>`:`${g.pl.some(p=>p.id!==S.pid&&!p.bot)?`<p class="status" style="margin:8px 0 4px">Remove a player:</p><div class="chips" style="margin:0 0 6px">${g.pl.filter(p=>p.id!==S.pid&&!p.bot).map(p=>`<button class="chip plain" data-rm="${esc(p.id)}">✕ ${esc(p.n)}</button>`).join("")}</div>`:""}<div class="chips" style="margin:6px 0"><button class="chip plain ${g.pl.some(p=>p.bot)?"on":""}" id="botp">Claude plays (computer player)</button><button class="chip plain ${g.tv?"on":""}" id="tv">Our tribal vote</button>${AI?`<button class="chip plain ${g.hostOn?"on":""}" id="hoston">Claude hosts</button>`:""}<button class="chip plain ${VOICE()?"on":""}" id="voice">Read aloud on this phone</button></div>${AI?`<p class="status">The host only sees your names, scores and what happens in your game, never the show's results.</p>`:""}`}</details>
       ${(()=>{const sh=g.pl.filter(p=>!p.bot&&!p.lk&&(p.pk||[]).length<4);return sh.length?`<p class="status" style="margin:0">Still picking: ${sh.map(p=>`${esc(p.n)} (${(p.pk||[]).length} of 4)`).join(", ")}. Picks lock when the episode starts.</p>`:""})()}<button id="go">Start the episode</button></div>`}
 
@@ -378,7 +477,7 @@ function render(){
   const g=S.G,me=g?.pl?.find(p=>p.id===S.pid);
   if(!g||!me){app.innerHTML=`<div class="wrap"><h2>Hi ${esc(S.name)}</h2><div class="panel"><p>${g?((g.kick||[]).includes(S.pid)?"You were removed from this game.":"Joining…"):S.loaded&&S.code?`There's no game with code ${esc(S.code)}. Check the code with whoever started it.`:S.code?`Opening game ${esc(S.code)}…`:"Starting a new game…"}</p>${S.status?`<p class="status">${esc(S.status)}</p>`:""}<div class="row"><button class="ghost" id="over">Start over</button><button class="ghost" id="rules">How to play</button></div></div>${picksBlock(null)}</div>`;bind(g,me);return}
   const seaT=(g.sea?.[me.id]?.t||0)+(g.ph==="game"?me.ep:0);const own=true;
-  const head=`<div class="top"><div><h2 style="margin:0">${esc(me.n)}</h2><span class="status">${g.ep===13?"Finale":`Episode ${g.ep}`}, game ${esc(g.code)}</span><div class="links"><a href="#" id="lv">Leave</a><a href="#" id="rules">How to play</a></div></div><div class="score">${seaT}<div class="status">season points</div></div></div>`;
+  const head=`<div class="top"><div class="meid"><button class="avbtn" id="myav" aria-label="Change your avatar">${avatar(me,g,"md")}<span class="avedit">Edit</span></button><div><h2 style="margin:0">${esc(me.n)}</h2><span class="status">${g.ep===13?"Finale":`Episode ${g.ep}`}, game ${esc(g.code)}</span><div class="links"><a href="#" id="lv">Leave</a><a href="#" id="rules">How to play</a></div></div></div><div class="score">${seaT}<div class="status">season points</div></div></div>`;
   const host=g.host&&g.hostOn?`<div class="panel" style="border-left:6px solid var(--torch2)"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:4px"><p class="status" style="margin:0">Your host</p>${window.speechSynthesis?`<button class="ghost small" id="playhost" aria-label="Play the host's line out loud">▶ Play</button>`:""}</div><p style="margin:0;font-size:17px">${esc(g.host)}</p></div>`:"";
   let main="";
   if(g.ph==="lobby"){
@@ -397,7 +496,7 @@ function render(){
       else if(c.type==="tap"){const seen=S.seen[c.id]||(S.seen[c.id]=Date.now());live=`<div class="panel hot"><p class="disp" style="font-size:20px">${t}</p><p>Tap the moment it says TAP. Too early and you're out.</p><button class="tapzone" id="tapz" data-go="${seen+c.d}">Wait for it…</button></div>`}
       else if(c.type==="puz"){S.seen[c.id]=S.seen[c.id]||Date.now();live=`<div class="panel hot"><p class="disp" style="font-size:20px">${t}</p><p>Unscramble the castaway.</p><div class="big">${esc(c.scr)}</div><div class="row" style="flex-wrap:nowrap"><input id="puz" autocomplete="off" placeholder="Name"><button class="ghost" id="puzgo" style="color:#2a1205;box-shadow:inset 0 0 0 2px #2a1205">Go</button></div><p class="status" id="puzmsg"></p></div>`}
       else if(c.type==="mem")live=`<div class="panel" style="border:3px solid var(--torch)"><p class="disp" style="font-size:20px">${t}</p><p id="memmsg">Watch the colors flash, then tap them back in order. Each round adds one.</p><div class="pads">${PADS.map((x,i)=>`<button class="pad" data-pad="${i}" style="background:${x[0]}" aria-label="${x[1]}" disabled></button>`).join("")}</div><button id="memgo" style="margin-top:12px;width:100%">I'm ready</button></div>`}
-    else if(c&&c.done){const w=g.pl.find(p=>p.id===c.win);live=`<div class="panel"><p style="margin:0">${w?`<b>${esc(w.n)}</b> won the ${SLOTN[c.slot]} challenge.`:`Nobody won the ${SLOTN[c.slot]} challenge.`}${c.slot==="I"&&w&&g.tv?" They're safe at our tribal.":""}</p></div>`}
+    else if(c&&c.done){const w=g.pl.find(p=>p.id===c.win);live=`<div class="panel winrow">${w?avatar(w,g,"md"):""}<p style="margin:0">${w?`<b>${esc(w.n)}</b> won the ${SLOTN[c.slot]} challenge.`:`Nobody won the ${SLOTN[c.slot]} challenge.`}${c.slot==="I"&&w&&g.tv?" They're safe at our tribal.":""}</p></div>`}
     const cast=g.ep===13?CAST.filter(n=>!outBefore(13).includes(n)):CAST.filter(n=>!outBefore(g.ep).includes(n));
     const pred=d.T?`<div class="panel"><p style="margin:0">Your prediction: <b>${me.pred?esc(me.pred):"none"}</b>. Locked.</p></div>`
       :`<div class="panel"><h2>${g.ep===13?"Who wins the season?":"Who goes home tonight?"}</h2><p class="status">Change it any time before someone taps Tribal council. Right: +${PRED}.</p><div class="chips">${cast.map(n=>`<button class="chip ${me.pred===n?"on":""}" data-pr="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div></div>`;
@@ -406,8 +505,8 @@ function render(){
     const wmine=g.pitch?.[me.id]||"";
     const whisper=g.pl.some(p=>p.bot)&&g.tv&&AI&&!me.bot&&!g.trib?`<div class="panel"><h2>Whisper to Claude</h2><p class="status">Try to sway Claude's vote at our tribal. Only Claude sees it, and it decides when Our tribal starts.</p><textarea id="wh" maxlength="160" rows="2" placeholder="Vote with me and we take down the leader…">${esc(wmine)}</textarea><div class="row" style="margin-top:8px"><button class="ghost small" id="whgo">${wmine?"Update whisper":"Send whisper"}</button><span class="status">${wmine?"Claude has your whisper.":""}</span></div></div>`:"";
     let trib="";const t=g.trib;
-    if(t){if(t.stage==="vote"){const el=g.pl.filter(p=>p.id!==me.id&&p.id!==g.imm);trib=`<div class="panel hot"><h2>Our tribal council</h2>${g.imm?`<p>${esc(g.pl.find(p=>p.id===g.imm)?.n)} won immunity and is safe.</p>`:""}${el.length?`<p>Your vote is secret until it's read.</p><div class="chips">${el.map(p=>`<button class="chip plain ${t.v[me.id]===p.id?"on":""}" data-tv="${p.id}" style="color:#2a1205;box-shadow:inset 0 0 0 2px #2a1205">${esc(p.n)}</button>`).join("")}</div>`:"<p>Nobody you can vote for.</p>"}<p class="status" style="margin-top:8px">${Object.keys(t.v).length} of ${g.pl.length} votes in</p></div>`}
-      else{const shown=t.reads.filter((r,i)=>Date.now()-t.at>i*1800+500);trib=`<div class="panel"><h2>Reading the votes</h2><div class="votes">${shown.map((id,i)=>`<div class="vote${Date.now()-t.at-(i*1800+500)<650?" new":""}"><small>Vote ${i+1}</small>${esc(g.pl.find(p=>p.id===id)?.n)}</div>`).join("")}</div>${t.stage==="done"?`<p class="verdict">${t.res.out?`${esc(g.pl.find(p=>p.id===t.res.out)?.n)} is voted out tonight${t.res.tie?" (tie, broken at random)":""}.`:"Nobody voted."}</p>${t.botWhy?`<p class="status" style="margin-top:6px">Claude: “${esc(t.botWhy)}”</p>`:""}`:""}</div>`}}
+    if(t){if(t.stage==="vote"){const el=g.pl.filter(p=>p.id!==me.id&&p.id!==g.imm);trib=`<div class="panel hot"><h2>Our tribal council</h2>${g.imm?`<p>${esc(g.pl.find(p=>p.id===g.imm)?.n)} won immunity and is safe.</p>`:""}${el.length?`<p>Your vote is secret until it's read.</p><div class="chips">${el.map(p=>`<button class="chip plain ${t.v[me.id]===p.id?"on":""}" data-tv="${p.id}" style="color:#2a1205;box-shadow:inset 0 0 0 2px #2a1205">${avatar(p,g,"xs")}${esc(p.n)}</button>`).join("")}</div>`:"<p>Nobody you can vote for.</p>"}<p class="status" style="margin-top:8px">${Object.keys(t.v).length} of ${g.pl.length} votes in</p></div>`}
+      else{const shown=t.reads.filter((r,i)=>Date.now()-t.at>i*1800+500);trib=`<div class="panel"><h2>Reading the votes</h2><div class="votes">${shown.map((id,i)=>`<div class="vote${Date.now()-t.at-(i*1800+500)<650?" new":""}"><small>Vote ${i+1}</small><span class="vrow">${avatar(g.pl.find(p=>p.id===id),g,"sm")}${esc(g.pl.find(p=>p.id===id)?.n)}</span></div>`).join("")}</div>${t.stage==="done"?`<p class="verdict">${t.res.out?`${esc(g.pl.find(p=>p.id===t.res.out)?.n)} is voted out tonight${t.res.tie?" (tie, broken at random)":""}.`:"Nobody voted."}</p>${t.botWhy?`<p class="status" style="margin-top:6px">Claude: “${esc(t.botWhy)}”</p>`:""}`:""}</div>`}}
     const canReveal=d.T&&(!g.tw2||d.T2)&&(!g.tv||g.trib?.stage==="done");
     const rev=canReveal?`<button id="reveal" style="width:100%;margin-bottom:12px">${g.ep===13?"Enter the winner":"Reveal the episode"}</button>`:"";
     const late=me.lk||me.bot?"":`<div class="panel hot"><h2>You joined mid-episode</h2><p>Pick your 4 castaways below, then lock them in. You'll get points for earlier episodes right away, and tonight's pick points at the reveal.</p><button id="lockpk" ${S.picks.length?"":"disabled"} style="width:100%">Lock in my picks (${S.picks.length} of 4)</button></div>${picksBlock(g)}`;
@@ -434,7 +533,7 @@ function renderBase(g){
   bind(g,null)}
 function scores(g){const gone=outBefore(g.ep);const tot=p=>(g.sea?.[p.id]?.t||0)+p.ep;
   return`<div style="margin-bottom:8px">`+g.pl.slice().sort((a,b)=>tot(b)-tot(a)).map(p=>{const i=g.pl.indexOf(p),al=p.pk.filter(x=>!gone.includes(x));
-    return`<div class="prow"><div class="av" style="background:${PCOL[i%8]}">${esc(initials(p.n))}</div><div><div class="nm">${esc(p.n)}</div><div class="sub">${p.pk.length?al.map(tokSpan).join("")+` ${al.length} of ${p.pk.length} picks left`:"No picks"}. Tonight ${p.ep}${g.done?.T?"":p.pred?", predicted":""}</div></div><div class="sc">${tot(p)}</div></div>`}).join("")+`</div>`}
+    return`<div class="prow">${avatar(p,g,"md")}<div><div class="nm">${esc(p.n)}</div><div class="sub">${p.pk.length?al.map(tokSpan).join("")+` ${al.length} of ${p.pk.length} picks left`:"No picks"}. Tonight ${p.ep}${g.done?.T?"":p.pred?", predicted":""}</div></div><div class="sc">${tot(p)}</div></div>`}).join("")+`</div>`}
 function gameOpts(g){const tvOk=g.ph==="game"&&!g.done?.V&&!g.trib;
   const own=g.owner===S.pid;
   return`<details id="gopts" style="margin-top:6px"><summary>Options</summary><div class="chips" style="margin:6px 0">${own&&AI?`<button class="chip plain ${g.hostOn?"on":""}" id="hoston">Claude hosts</button>`:""}<button class="chip plain ${VOICE()?"on":""}" id="voice">Read aloud on this phone</button>${own&&tvOk?`<button class="chip plain ${g.tv?"on":""}" id="tv">Our tribal vote</button>`:""}</div><p class="status">${own?"Claude plays and the episode number can be changed between episodes, on the setup screen.":`${esc(g.pl.find(p=>p.id===g.owner)?.n||"Whoever started the game")} controls the other options.`}</p></details>`}
@@ -456,6 +555,7 @@ function bind(g,me){
   all("[data-tw]",b=>send({t:"twist",k:b.dataset.tw}));
   all("[data-pr2]",b=>send({t:"pred2",c:b.dataset.pr2}));
   on("lockpk",()=>send({t:"lock"}));
+  on("myav",avatarSheet);
   all("[data-addsel]",b=>{S.addSel=b.dataset.addsel;render()});
   on("addpk",()=>{const c=S.addSel;S.addSel=null;if(c)send({t:"addpk",c})});
   on("whgo",()=>{const x=$("#wh")?.value||"";S.whDraft=null;send({t:"whisper",x})});
