@@ -150,7 +150,7 @@ Reply as {"pick": "<exact name from the list>", "why": "<one short sentence, und
       if (kind === "botvote") { if (!g.trib || g.trib.stage !== "vote" || g.trib.v?.bot) return json({ ok: false, why: "too late" }, 409); g.trib.v = g.trib.v || {}; g.trib.v.bot = pick.id; g.trib.botWhy = pick.why; }
       else { if (g.done?.T || b.pred) return json({ ok: false, why: "too late" }, 409); b.pred = pick.name; b.predWhy = pick.why; }
       g.ai = { ep: g.ep, n: a.n + 1 }; g.v = (g.v || 0) + 1;
-      if (await putNode(path, t, etag, { s: JSON.stringify(g) })) return json({ ok: true, debug: pick.raw });
+      if (await putNode(path, t, etag, { s: JSON.stringify(g) })) return json({ ok: true });
       ({ etag, val } = await getNode(path, t));
       g = val?.s ? JSON.parse(val.s) : null;
       if (!g) return json({ ok: false }, 404);
