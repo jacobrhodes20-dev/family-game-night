@@ -8,7 +8,7 @@ const FB_DB = "https://family-game-night-b62a5-default-rtdb.firebaseio.com";
 const MODEL = "claude-haiku-5-5";
 const PER_EPISODE = 16; // host lines per game per episode
 const PER_DAY = 400;    // host lines per day across all games (protects the API credit)
-const KINDS = ["open", "ch", "tribal", "vote", "recap"];
+const KINDS = ["open", "ch", "tribal", "vote", "recap", "botvote", "botpred"];
 
 let tok = null, tokAt = 0;
 async function token() {
@@ -62,6 +62,33 @@ function facts(g, kind) {
   return lines.join("\n");
 }
 
+const PLAYER_SYSTEM = `You are Claude, playing as a computer player in a family's phone game that they play while watching a jungle survival reality show they recorded. You are friendly, competitive, a bit dramatic and always family-friendly.
+You do NOT know what happens on the real show and must never claim to. Use only the facts given.
+Reply with JSON only.`;
+
+function playerFacts(g) {
+  const tot = p => (g.sea?.[p.id]?.t || 0) + (g.ph === "game" ? p.ep || 0 : 0);
+  const name = id => (g.pl || []).find(p => p.id === id)?.n || "someone";
+  const lines = [`Standings (season points): ${(g.pl || []).map(p => `${p.n}${p.bot ? " (you)" : ""} ${tot(p)}`).join(", ")}.`];
+  const hist = (g.vh || []).map(h => `Episode ${h.ep}: ${Object.entries(h.v || {}).map(([a, b]) => `${name(a)} voted ${name(b)}`).join(", ")}${h.out ? `; ${name(h.out)} was voted out` : ""}`);
+  if (hist.length) lines.push(`Past family tribal votes: ${hist.join(" | ")}.`);
+  const pitch = Object.entries(g.pitch || {}).filter(([id, x]) => x && id !== "bot").map(([id, x]) => `${name(id)} whispered to you privately: "${String(x).slice(0, 160)}"`);
+  lines.push(pitch.length ? pitch.join("\n") : "Nobody whispered to you this episode.");
+  return lines.join("\n");
+}
+
+async function askClaude(env, system, content) {
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: MODEL, max_tokens: 300, system, messages: [{ role: "user", content }] }),
+  });
+  if (!r.ok) throw new Error("claude " + r.status);
+  const out = await r.json();
+  const text = (out.content || []).map(b => b.text || "").join("").trim();
+  try { return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch { return { text }; }
+}
+
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
 export async function onRequestGet({ env }) {
@@ -81,21 +108,57 @@ export async function onRequestPost({ request, env }) {
   const path = `wa/games/${code}`;
   let { etag, val } = await getNode(path, t);
   let g = val?.s ? JSON.parse(val.s) : null;
-  if (!g || !g.hostOn) return json({ ok: false, why: "off" }, 404);
+  const botKind = kind === "botvote" || kind === "botpred";
+  const bot = g && (g.pl || []).find(p => p.bot);
+  if (!g || (botKind ? !bot : !g.hostOn)) return json({ ok: false, why: "off" }, 404);
   const ai = g.ai && g.ai.ep === g.ep ? g.ai : { ep: g.ep, n: 0 };
   if (ai.n >= PER_EPISODE) return json({ ok: false, why: "episode limit" }, 429);
   if (!(await bumpDay(t))) return json({ ok: false, why: "daily limit" }, 429);
 
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL, max_tokens: 300, system: SYSTEM, messages: [{ role: "user", content: facts(g, kind) }] }),
-  });
-  if (!r.ok) return json({ ok: false, why: "claude " + r.status }, 502);
-  const out = await r.json();
-  const text = (out.content || []).map(b => b.text || "").join("").trim();
-  let say = { host: "", player: "" };
-  try { say = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch { say.host = text; }
+  if (botKind) {
+    let pick;
+    try {
+      if (kind === "botvote") {
+        const t = g.trib;
+        if (!t || t.stage !== "vote" || t.v?.bot) return json({ ok: false, why: "not voting" }, 409);
+        const el = (g.pl || []).filter(p => !p.bot && p.id !== g.imm);
+        if (!el.length) return json({ ok: false, why: "nobody" }, 409);
+        const a = await askClaude(env, PLAYER_SYSTEM, `${playerFacts(g)}
+This is the family's own tribal council (not the show's). ${g.imm ? `${(g.pl.find(p => p.id === g.imm) || {}).n} has immunity.` : ""}
+You must vote out one of: ${el.map(p => p.n).join(", ")}.
+Think like a player: standings, who has voted for you before, and the whispers. You can be persuaded, but you can also see through a pitch.
+Reply as {"vote": "<exact name from the list>", "why": "<one short, cheeky sentence you'll say to the group after the votes are read; don't reveal who whispered what>"}`);
+        const target = el.find(p => p.n.toLowerCase() === String(a.vote || "").trim().toLowerCase()) || el[0];
+        pick = { id: target.id, why: String(a.why || "").replace(/\s+/g, " ").slice(0, 200) };
+      } else {
+        const cands = (Array.isArray(body.alive) ? body.alive : []).map(String).filter(x => x.length < 40).slice(0, 30);
+        if (!cands.length || g.done?.T || bot.pred) return json({ ok: false, why: "late" }, 409);
+        const a = await askClaude(env, PLAYER_SYSTEM, `${playerFacts(g)}
+Before tonight's episode, predict which castaway goes home on the show. Castaways still in: ${cands.join(", ")}.
+You have no inside information; make a fun guess with a reason.
+Reply as {"pick": "<exact name from the list>", "why": "<one short sentence>"}`);
+        const name = cands.find(n => n.toLowerCase() === String(a.pick || "").trim().toLowerCase()) || cands[Math.floor(Math.random() * cands.length)];
+        pick = { name, why: String(a.why || "").replace(/\s+/g, " ").slice(0, 200) };
+      }
+    } catch (e) { return json({ ok: false, why: String(e.message) }, 502); }
+    for (let i = 0; i < 5; i++) {
+      const a = g.ai && g.ai.ep === g.ep ? g.ai : { ep: g.ep, n: 0 };
+      const b = (g.pl || []).find(p => p.bot);
+      if (!b) return json({ ok: false }, 409);
+      if (kind === "botvote") { if (!g.trib || g.trib.stage !== "vote" || g.trib.v?.bot) return json({ ok: false, why: "too late" }, 409); g.trib.v = g.trib.v || {}; g.trib.v.bot = pick.id; g.trib.botWhy = pick.why; }
+      else { if (g.done?.T || b.pred) return json({ ok: false, why: "too late" }, 409); b.pred = pick.name; b.predWhy = pick.why; }
+      g.ai = { ep: g.ep, n: a.n + 1 }; g.v = (g.v || 0) + 1;
+      if (await putNode(path, t, etag, { s: JSON.stringify(g) })) return json({ ok: true });
+      ({ etag, val } = await getNode(path, t));
+      g = val?.s ? JSON.parse(val.s) : null;
+      if (!g) return json({ ok: false }, 404);
+    }
+    return json({ ok: false, why: "busy" }, 409);
+  }
+
+  let say;
+  try { say = await askClaude(env, SYSTEM, facts(g, kind)); } catch (e) { return json({ ok: false, why: String(e.message) }, 502); }
+  if (say.text) say = { host: say.text, player: "" };
   const hostLine = String(say.host || "").replace(/\s+/g, " ").slice(0, 400);
   const playerLine = String(say.player || "").replace(/\s+/g, " ").slice(0, 160);
   if (!hostLine) return json({ ok: false, why: "empty" }, 502);
