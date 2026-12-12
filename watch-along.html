@@ -169,6 +169,7 @@ const RULES=`<div class="rules">
 <h3>1. Your picks</h3><ol><li>Pick up to 4 castaways, the ones you chose at the start of the season. They lock when your first episode starts, and earlier episodes are counted right away.</li><li>Each pick still in after an episode: +1 before the merge, +2 after it, +3 at episode 12.</li><li>Bonuses: +${MERGE} each for making the merge, +${IMM} for each immunity win, +${FIN} for each finalist, +${WIN} for the winner.</li></ol>
 <h3>2. Home challenges</h3><ol><li>When the show's reward challenge starts, anyone taps <b>Reward challenge</b>. When the immunity challenge starts, anyone taps <b>Immunity challenge</b>.</li><li>The game picks Reaction, Memory or Puzzle at random. Everyone gets the identical challenge.</li><li><b>Reaction:</b> tap the moment the screen says TAP. Too early and you're out. <b>Memory:</b> watch the colors flash, then repeat them. Each round adds one. <b>Puzzle:</b> unscramble a castaway's name.</li><li>The winner gets +${CH}. No reward challenge on the show? Skip it.</li></ol>
 <h3>3. Predict the boot</h3><ol><li>Any time before the show's tribal council, pick who you think goes home. You can change your mind until someone taps <b>Tribal council</b>, which locks everyone's pick.</li><li>Right: +${PRED}. In a double elimination, either name counts. At the finale, predict the winner instead.</li></ol>
+<h3>Twists</h3><ol><li>Every episode has a <b>Twists</b> menu under the moment buttons. It's always there, so it never gives anything away.</li><li><b>Second tribal council:</b> if the show holds two tribals, tap it. Everyone makes a second prediction, which locks when someone taps <b>Second tribal</b>. Each correct call is +${PRED}.</li><li><b>Bonus challenge:</b> an extra home challenge for any extra competition on the show. Win it: +${CH}.</li><li><b>No reward challenge tonight:</b> skips the reward challenge.</li></ol>
 <h3>Our tribal (optional)</h3><ol><li>Turn it on in Options to add a vote among the players after the show's tribal. The immunity challenge winner is safe. Most votes loses ${SNUFF} points. A tie is broken at random.</li></ol>
 <h3>Claude, the computer player (optional)</h3><ol><li>Turn on <b>Claude plays</b> in Options to add a computer player that lives in the game. It drafts 4 castaways at random and scores like everyone else.</li><li>It enters every challenge with a believable result, so it can win, including immunity.</li><li>It predicts the boot at random. It never sees the sealed results.</li><li>At our tribal it always votes for the season leader, and it can be voted out like anyone else.</li></ol>
 <h3>Claude, your host (optional)</h3><ol><li>Turn on <b>Claude hosts</b> in Options and Claude comments as the night goes: the opening, each challenge, tribal, our vote and the recap. Turn on <b>Read aloud on this phone</b> to hear it.</li><li>The host only sees your names, scores and what happens in your game. It never sees the show's results, so it can't spoil anything.</li></ol>
@@ -263,13 +264,15 @@ function botVote(t){const b=bot();if(!b)return;const el=H.pl.filter(x=>x.id!==BO
 function act(p,a){const ph=H.ph;
   if(a.t==="moment"&&ph==="game"&&!H.done[a.m]){moment(a.m,p)}
   else if(a.t==="pred"&&ph==="game"&&!H.done.T&&(fin()?CAST.includes(a.c):alive().includes(a.c)))p.pred=a.c;
+  else if(a.t==="pred2"&&ph==="game"&&H.tw2&&!H.done.T2&&alive().includes(a.c))p.pred2=a.c;
+  else if(a.t==="twist"&&ph==="game")twist(a.k,p);
   else if(a.t==="res"&&H.ch&&a.id===H.ch.id&&H.ch.res[p.id]==null){const c=H.ch;let v=1e12;
     if(c.type==="tap")v=a.early?1e12:Math.max(0,a.ms|0);
     else if(c.type==="puz")v=String(a.ans||"").toLowerCase().replace(/\s/g,"")===c.ans.toLowerCase()?Math.max(0,a.ms|0):1e12;
     else if(c.type==="mem")v=(100-Math.max(0,Math.min(c.seq.length,a.r|0)))*1e7+Math.max(0,a.ms|0);
     c.res[p.id]=v;c.raw[p.id]=c.type==="mem"?(a.r|0):(a.ms|0);if(H.pl.every(x=>c.res[x.id]!=null))endCh()}
   else if(a.t==="tvote"&&H.trib?.stage==="vote"){const t=H.trib;if(p.id!==H.imm||true){const el=H.pl.filter(x=>x.id!==p.id&&x.id!==H.imm);if(el.some(x=>x.id===a.tg)){t.v[p.id]=a.tg;if(H.pl.every(x=>t.v[x.id]||!H.pl.some(y=>y.id!==x.id&&y.id!==H.imm)))readVotes()}}}
-  else if(a.t==="reveal"&&ph==="game"&&H.done.T&&(!H.tv||H.trib?.stage==="done")){if(fin())H.ph="fin";else reveal()}
+  else if(a.t==="reveal"&&ph==="game"&&H.done.T&&(!H.tw2||H.done.T2)&&(!H.tv||H.trib?.stage==="done")){if(fin())H.ph="fin";else reveal()}
   else if(a.t==="finres"&&ph==="fin"&&CAST.includes(a.win)){H.fres={win:a.win,f:(a.f||[]).filter(x=>CAST.includes(x)&&x!==a.win)};reveal()}
   else if(a.t==="lobby"&&ph==="lobby")lobbyDo(a.k,a.v);
   else if(a.t==="nextep"&&ph==="rev"){if(H.ep<13)H.ep++;H.ph="lobby";H.rv=null}}
@@ -279,10 +282,15 @@ function lobbyDo(k,v){if(H.ph!=="lobby")return;
   else if(k==="bot"){if(bot()){H.pl=H.pl.filter(x=>x.id!==BOT);log("Claude left the game")}else addBot()}
   else if(k==="rm"){const p=pl(v);if(p&&p.id!==S.pid&&!p.bot){H.pl=H.pl.filter(x=>x.id!==v);H.kick=(H.kick||[]).concat(v);log(`${p.n} was removed`)}}
   else if(k==="go"&&H.pl.length)startEp()}
+function twist(k,p){
+  if(k==="t2"&&!H.tw2&&!fin()){H.tw2=1;log(`${p.n} opened a second tribal council. Everyone gets a second prediction.`);const b=bot();if(b){const o=alive().filter(n=>n!==b.pred);b.pred2=pick1(o.length?o:alive())}}
+  else if(k==="bonus"&&!(H.ch&&!H.ch.done)){startCh("B");log(`${p.n} started a bonus challenge: ${CHN[H.ch.type]}`)}
+  else if(k==="noR"&&!H.done.R&&!H.done.I){H.done.R=1;log(`${p.n} marked no reward challenge tonight`)}}
 function moment(m,p){
-  if(m==="R"||m==="I"){if(H.ch&&!H.ch.done)endCh();startCh(m);log(`${p.n} started the ${m==="R"?"reward":"immunity"} challenge: ${CHN[H.ch.type]}`)}
+  if(m==="R"||m==="I"){if(H.ch&&!H.ch.done)endCh();startCh(m);log(`${p.n} started the ${SLOTN[m]} challenge: ${CHN[H.ch.type]}`)}
   if(m==="Rs"){H.done.R=1;log(`${p.n} skipped the reward challenge`);return}
   if(m==="T"){if(H.ch&&!H.ch.done)endCh();H.done.T=1;log(`${p.n} locked everyone's prediction for tribal`);hostSay("tribal")}
+  if(m==="T2"){if(!H.tw2)return;if(H.ch&&!H.ch.done)endCh();H.done.T2=1;log(`${p.n} locked everyone's second-tribal prediction`);H.done.T2=1;return}
   if(m==="V"){H.done.V=1;const el=H.pl.filter(x=>x.id!==H.imm);H.trib={v:{},stage:"vote",reads:[],res:null};botVote(H.trib);log("Our tribal council: everyone vote");if(el.length<2||H.pl.every(x=>H.trib.v[x.id]||!H.pl.some(y=>y.id!==x.id&&y.id!==H.imm)))readVotes()}
   H.done[m]=1}
 function startCh(slot){const type=["tap","mem","puz"][rnd(3)];const c={id:Date.now()%1e7,slot,type,res:{},raw:{},at:Date.now()};
@@ -294,9 +302,10 @@ function startCh(slot){const type=["tap","mem","puz"][rnd(3)];const c={id:Date.n
 function endCh(){const c=H.ch;if(!c||c.done)return;c.done=1;const ent=Object.entries(c.res).filter(([,v])=>v<1e12).sort((a,b)=>a[1]-b[1]);
   const top=ent.length&&!(ent[1]&&ent[1][1]===ent[0][1])?pl(ent[0][0]):null;
   const how=w=>c.type==="tap"?`${(c.raw[w.id]/1000).toFixed(3)}s`:c.type==="mem"?`${c.raw[w.id]} in a row`:`${(c.raw[w.id]/1000).toFixed(1)}s`;
-  if(top){top.ep+=CH;top.lines.push(`Won the ${c.slot==="R"?"reward":"immunity"} challenge: +${CH}`);if(c.slot==="I")H.imm=top.id;c.win=top.id;if(top.id===BOT)log(`Claude: "${pick1(QUIP.won)}"`);log(`${top.n} wins the ${c.slot==="R"?"reward":"immunity"} challenge (${how(top)}): +${CH}`);hostSay("ch",`${top.n} won the ${c.slot==="R"?"reward":"immunity"} challenge, a ${CHN[c.type].toLowerCase()} challenge, with ${how(top)}`)}
-  else log(`Nobody won the ${c.slot==="R"?"reward":"immunity"} challenge${c.type==="puz"?`. It was ${c.ans}`:""}`)}
+  if(top){top.ep+=CH;top.lines.push(`Won the ${SLOTN[c.slot]} challenge: +${CH}`);if(c.slot==="I")H.imm=top.id;c.win=top.id;if(top.id===BOT)log(`Claude: "${pick1(QUIP.won)}"`);log(`${top.n} wins the ${SLOTN[c.slot]} challenge (${how(top)}): +${CH}`);hostSay("ch",`${top.n} won the ${SLOTN[c.slot]} challenge, a ${CHN[c.type].toLowerCase()} challenge, with ${how(top)}`)}
+  else log(`Nobody won the ${SLOTN[c.slot]} challenge${c.type==="puz"?`. It was ${c.ans}`:""}`)}
 const LIM={tap:20000,mem:120000,puz:90000};
+const SLOTN={R:"reward",I:"immunity",B:"bonus"},cap=w=>w[0].toUpperCase()+w.slice(1);
 function tick(){const c=H.ch;if(c&&!c.done){botChallenge(c);if(!c.done&&Date.now()-c.at>LIM[c.type])endCh()}
   const t=H.trib;if(t&&t.stage==="read"&&Date.now()>=(t.doneAt||0)){t.stage="done";hostSay("vote")}}
 /* every phone watches the clock; whichever notices first saves the change */
@@ -313,11 +322,12 @@ function reveal(){const K=fin()?null:keys().eps[H.ep];const res={};
   for(const p of H.pl){let pick=0,lines=[];
     if(p.lk){if(K){const pp=pickPts(p.pk,H.ep);pick=pp.pts;lines=pp.lines}else if(H.fres){if(p.pk.includes(H.fres.win)){pick+=WIN;lines.push(`${H.fres.win} won the season: +${WIN}`)}const f=p.pk.filter(x=>H.fres.f.includes(x));if(f.length){pick+=f.length*FIN;lines.push(`${f.join(", ")} made the final: +${FIN} each`)}}}
     let pr=0;if(p.pred){const ok=K?K.out.includes(p.pred):H.fres?.win===p.pred;if(ok){pr=PRED;p.ep+=PRED}p.lines.push(`${ok?"✓":"✗"} Predicted ${p.pred}${fin()?" to win":""}${ok?`: +${PRED}`:""}`)}else p.lines.push("No prediction made");
+    if(H.tw2&&K){if(p.pred2){const ok2=K.out.includes(p.pred2)&&p.pred2!==p.pred;if(ok2)p.ep+=PRED;p.lines.push(`${ok2?"✓":"✗"} Second tribal: predicted ${p.pred2}${ok2?`: +${PRED}`:p.pred2===p.pred?" (same as your first pick)":""}`)}else p.lines.push("No second-tribal prediction")}
     const total=pick+p.ep;seaOf(p).n=p.n;H.sea[p.id].t=Math.max(0,H.sea[p.id].t+total);res[p.id]={pick,total,lines:lines.concat(p.lines)}}
   res._out=K?K.out:H.fres?[H.fres.win]:[];H.rv=res;H.ph="rev";log("Episode revealed");
   hostSay("recap",`Tonight: ${H.pl.map(p=>`${p.n} scored ${res[p.id].total}, season ${H.sea[p.id].t}`).join("; ")}. ${K?`On the show, ${K.out.join(" and ")} went home`:`${H.fres.win} won the season`}`)}
-function startEp(){for(const p of H.pl){Object.assign(p,{ep:0,pred:null,lines:[]});if(!p.lk&&p.pk.length){p.lk=1;let b=0;for(let e=1;e<H.ep;e++)b+=pickPts(p.pk,e).pts;seaOf(p).t+=b;if(b)log(`${p.n}'s picks are locked: +${b} for earlier episodes`)}}
-  Object.assign(H,{ph:"game",done:{},ch:null,imm:null,trib:null,rv:null,fres:null,host:null});botPredict();log(fin()?"Finale started":`Episode ${H.ep} started`);pub();hostSay("open")}
+function startEp(){for(const p of H.pl){Object.assign(p,{ep:0,pred:null,pred2:null,lines:[]});if(!p.lk&&p.pk.length){p.lk=1;let b=0;for(let e=1;e<H.ep;e++)b+=pickPts(p.pk,e).pts;seaOf(p).t+=b;if(b)log(`${p.n}'s picks are locked: +${b} for earlier episodes`)}}
+  Object.assign(H,{ph:"game",done:{},tw2:0,ch:null,imm:null,trib:null,rv:null,fres:null,host:null});botPredict();log(fin()?"Finale started":`Episode ${H.ep} started`);pub();hostSay("open")}
 function send(a){return mutate(()=>{const me=pl(S.pid);if(me)act(me,a);else if(/^(reveal|nextep|finres|lobby)$/.test(a.t))act({id:"_x",n:"",ep:0,lines:[]},a)})}
 
 /* ---------- Claude as host (optional; needs the Cloudflare function at api/host) ---------- */
@@ -365,39 +375,44 @@ function render(){
     main=own?setupPanel(g)+picksBlock(g)
     :`<div class="panel"><p><b>Waiting for ${esc(g.pl.find(p=>p.id===g.owner)?.n)} to start the episode.</b></p><p class="mute">${g.pl.length} in: ${g.pl.map(p=>esc(p.n)).join(", ")}.</p></div>${picksBlock(g)}`;
   }else if(g.ph==="game"){
-    const d=g.done,ms=[["R","Reward challenge",d.R],["I","Immunity challenge",d.I],["T","Tribal council",d.T]].concat(g.tv?[["V","Our tribal",d.V]]:[]);
+    const d=g.done,ms=[["R","Reward challenge",d.R],["I","Immunity challenge",d.I],["T","Tribal council",d.T]].concat(g.tw2?[["T2","Second tribal",d.T2]]:[]).concat(g.tv?[["V","Our tribal",d.V]]:[]);
     const nextIdx=ms.findIndex(m=>!m[2]);
-    const mom=`<div class="moments" style="--n:${ms.length}">${ms.map(([k,n,dn],i)=>`<button class="${dn?"lit":i===nextIdx?"next":""}" data-mo="${k}" ${dn||(k==="V"&&!d.T)?"disabled":""}><span class="torch" aria-hidden="true"><canvas class="fire" width="80" height="128"></canvas></span>${esc(n)}<small>${dn?"done":"tap when it starts"}</small></button>`).join("")}</div>${!d.R&&!d.I?`<p class="status" style="margin-top:-4px">No reward challenge tonight? <a href="#" id="skipR" style="color:inherit">Skip it</a>.</p>`:""}`;
+    const mom=`<div class="moments" style="--n:${ms.length}">${ms.map(([k,n,dn],i)=>`<button class="${dn?"lit":i===nextIdx?"next":""}" data-mo="${k}" ${dn||(k==="V"&&(!d.T||(g.tw2&&!d.T2)))?"disabled":""}><span class="torch" aria-hidden="true"><canvas class="fire" width="80" height="128"></canvas></span>${esc(n)}<small>${dn?"done":"tap when it starts"}</small></button>`).join("")}</div><details class="twists" id="twd"><summary>Twists</summary><p class="status" style="margin:0 0 8px">Use these only when the show does something unusual.</p><div class="chips">
+      <button class="chip plain" data-tw="t2" ${g.tw2||g.ep===13?"disabled":""}>${g.tw2?"Second tribal is on":"Second tribal council"}</button>
+      <button class="chip plain" data-tw="bonus" ${g.ch&&!g.ch.done?"disabled":""}>Bonus challenge</button>
+      <button class="chip plain" data-tw="noR" ${d.R||d.I?"disabled":""}>No reward challenge tonight</button></div></details>`;
     let live="";const c=g.ch;
-    if(c&&!c.done){const mine=c.res[me.id]!=null;const t=`${c.slot==="R"?"Reward":"Immunity"} challenge: ${CHN[c.type]}`;
+    if(c&&!c.done){const mine=c.res[me.id]!=null;const t=`${cap(SLOTN[c.slot])} challenge: ${CHN[c.type]}`;
       if(mine)live=`<div class="panel"><p class="disp" style="font-size:20px">${t}</p><p>You're in. Waiting for ${g.pl.filter(p=>c.res[p.id]==null).map(p=>esc(p.n)).join(", ")}…</p></div>`;
       else if(c.type==="tap"){const seen=S.seen[c.id]||(S.seen[c.id]=Date.now());live=`<div class="panel hot"><p class="disp" style="font-size:20px">${t}</p><p>Tap the moment it says TAP. Too early and you're out.</p><button class="tapzone" id="tapz" data-go="${seen+c.d}">Wait for it…</button></div>`}
       else if(c.type==="puz"){S.seen[c.id]=S.seen[c.id]||Date.now();live=`<div class="panel hot"><p class="disp" style="font-size:20px">${t}</p><p>Unscramble the castaway.</p><div class="big">${esc(c.scr)}</div><div class="row" style="flex-wrap:nowrap"><input id="puz" autocomplete="off" placeholder="Name"><button class="ghost" id="puzgo" style="color:#2a1205;box-shadow:inset 0 0 0 2px #2a1205">Go</button></div><p class="status" id="puzmsg"></p></div>`}
       else if(c.type==="mem")live=`<div class="panel" style="border:3px solid var(--torch)"><p class="disp" style="font-size:20px">${t}</p><p id="memmsg">Watch the colors flash, then tap them back in order. Each round adds one.</p><div class="pads">${PADS.map((x,i)=>`<button class="pad" data-pad="${i}" style="background:${x[0]}" aria-label="${x[1]}" disabled></button>`).join("")}</div><button id="memgo" style="margin-top:12px;width:100%">I'm ready</button></div>`}
-    else if(c&&c.done){const w=g.pl.find(p=>p.id===c.win);live=`<div class="panel"><p style="margin:0">${w?`<b>${esc(w.n)}</b> won the ${c.slot==="R"?"reward":"immunity"} challenge.`:`Nobody won the ${c.slot==="R"?"reward":"immunity"} challenge.`}${c.slot==="I"&&w&&g.tv?" They're safe at our tribal.":""}</p></div>`}
+    else if(c&&c.done){const w=g.pl.find(p=>p.id===c.win);live=`<div class="panel"><p style="margin:0">${w?`<b>${esc(w.n)}</b> won the ${SLOTN[c.slot]} challenge.`:`Nobody won the ${SLOTN[c.slot]} challenge.`}${c.slot==="I"&&w&&g.tv?" They're safe at our tribal.":""}</p></div>`}
     const cast=g.ep===13?CAST.filter(n=>!outBefore(13).includes(n)):CAST.filter(n=>!outBefore(g.ep).includes(n));
     const pred=d.T?`<div class="panel"><p style="margin:0">Your prediction: <b>${me.pred?esc(me.pred):"none"}</b>. Locked.</p></div>`
       :`<div class="panel"><h2>${g.ep===13?"Who wins the season?":"Who goes home tonight?"}</h2><p class="status">Change it any time before someone taps Tribal council. Right: +${PRED}.</p><div class="chips">${cast.map(n=>`<button class="chip ${me.pred===n?"on":""}" data-pr="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div></div>`;
+    const pred2=!g.tw2?"":d.T2?`<div class="panel"><p style="margin:0">Your second-tribal prediction: <b>${me.pred2?esc(me.pred2):"none"}</b>. Locked.</p></div>`
+      :`<div class="panel"><h2>Who goes home at the second tribal?</h2><p class="status">Locks when someone taps Second tribal. Right: +${PRED}.</p><div class="chips">${cast.map(n=>`<button class="chip ${me.pred2===n?"on":""}" data-pr2="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div></div>`;
     let trib="";const t=g.trib;
     if(t){if(t.stage==="vote"){const el=g.pl.filter(p=>p.id!==me.id&&p.id!==g.imm);trib=`<div class="panel hot"><h2>Our tribal council</h2>${g.imm?`<p>${esc(g.pl.find(p=>p.id===g.imm)?.n)} won immunity and is safe.</p>`:""}${el.length?`<p>Your vote is secret until it's read.</p><div class="chips">${el.map(p=>`<button class="chip plain ${t.v[me.id]===p.id?"on":""}" data-tv="${p.id}" style="color:#2a1205;box-shadow:inset 0 0 0 2px #2a1205">${esc(p.n)}</button>`).join("")}</div>`:"<p>Nobody you can vote for.</p>"}<p class="status" style="margin-top:8px">${Object.keys(t.v).length} of ${g.pl.length} votes in</p></div>`}
       else{const shown=t.reads.filter((r,i)=>Date.now()-t.at>i*1800+500);trib=`<div class="panel"><h2>Reading the votes</h2><div class="votes">${shown.map((id,i)=>`<div class="vote${Date.now()-t.at-(i*1800+500)<650?" new":""}"><small>Vote ${i+1}</small>${esc(g.pl.find(p=>p.id===id)?.n)}</div>`).join("")}</div>${t.stage==="done"?`<p class="verdict">${t.res.out?`${esc(g.pl.find(p=>p.id===t.res.out)?.n)} is voted out tonight${t.res.tie?" (tie, broken at random)":""}.`:"Nobody voted."}</p>`:""}</div>`}}
-    const canReveal=d.T&&(!g.tv||g.trib?.stage==="done");
+    const canReveal=d.T&&(!g.tw2||d.T2)&&(!g.tv||g.trib?.stage==="done");
     const rev=canReveal?`<button id="reveal" style="width:100%;margin-bottom:12px">${g.ep===13?"Enter the winner":"Reveal the episode"}</button>`:"";
-    main=mom+host+live+trib+rev+pred+scores(g)+`<details><summary>What happened</summary><div class="log">${g.log.map(l=>`<div>${esc(l)}</div>`).join("")}</div></details>`;
+    main=mom+host+live+trib+rev+pred2+pred+scores(g)+`<details><summary>What happened</summary><div class="log">${g.log.map(l=>`<div>${esc(l)}</div>`).join("")}</div></details>`;
   }else if(g.ph==="fin"){const left=CAST.filter(n=>!outBefore(13).includes(n));const f=S.fin||{win:null,f:[]};
     main=`<div class="panel" style="display:grid;gap:10px"><h2>Who won the season?</h2><div class="chips">${left.map(n=>`<button class="chip ${f.win===n?"on":""}" data-fw="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div><p>Everyone else who sat in the final:</p><div class="chips">${left.filter(n=>n!==f.win).map(n=>`<button class="chip ${f.f.includes(n)?"on":""}" data-ff="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div><button id="finok" ${f.win?"":"disabled"}>Score the season</button></div>`}
   else if(g.ph==="rev"){const r=g.rv[me.id];const ranked=g.pl.slice().sort((a,b)=>(g.sea[b.id]?.t||0)-(g.sea[a.id]?.t||0));
     main=host+`<div class="panel"><p class="disp" style="font-size:26px">You scored ${r.total} tonight</p>${g.rv._out?.length?`<p style="margin-top:8px">${g.ep===13?"Winner":"Out on the show"}: ${g.rv._out.map(n=>tok(n)).join("")}</p>`:""}${r.lines.map(l=>`<div class="${l[0]==="✓"?"ok":l[0]==="✗"||l.includes("−")?"no":""}">${esc(l)}</div>`).join("")}</div>
     <div class="panel"><h2>Standings</h2><table><thead><tr><th>Player</th><th>Tonight</th><th>Season</th></tr></thead><tbody>${ranked.map(p=>`<tr><td>${esc(p.n)}</td><td>${g.rv[p.id].total}</td><td><b>${g.sea[p.id]?.t||0}</b></td></tr>`).join("")}</tbody></table></div>
     <button id="nextep" style="width:100%">${g.ep<13?(g.ep===12?"Set up the finale":`Set up episode ${g.ep+1}`):"Back to setup"}</button>`}
-  const keep=$("#puz")?.value,foc=document.activeElement?.id==="puz",opn=$("#opts")?.open;
-  app.innerHTML=`<div class="wrap">${head}${main}</div>`;if(opn&&$("#opts"))$("#opts").open=true;
+  const keep=$("#puz")?.value,foc=document.activeElement?.id==="puz",opn=$("#opts")?.open,twd=$("#twd")?.open;
+  app.innerHTML=`<div class="wrap">${head}${main}</div>`;if(opn&&$("#opts"))$("#opts").open=true;if(twd&&$("#twd"))$("#twd").open=true;
   if(keep!=null&&$("#puz")){$("#puz").value=keep;if(foc)$("#puz").focus()}
   bind(g,me);
 }
 function renderBase(g){
   const phase=g.ph==="lobby"?setupPanel(g):g.ph==="rev"?`<div class="panel"><h2>Episode ${g.ep===13?"finale":g.ep} is scored</h2><button id="nextep" style="width:100%">${g.ep<13?(g.ep===12?"Set up the finale":`Set up episode ${g.ep+1}`):"Back to setup"}</button></div>`
-    :`<div class="panel"><h2>${g.ep===13?"Finale":`Episode ${g.ep}`} is on</h2><p class="mute" style="margin:0">Everyone plays on their phones. ${g.ch&&!g.ch.done?`The ${g.ch.slot==="R"?"reward":"immunity"} challenge is running.`:g.trib&&g.trib.stage!=="done"?"Our tribal is voting.":""}</p></div>`;
+    :`<div class="panel"><h2>${g.ep===13?"Finale":`Episode ${g.ep}`} is on</h2><p class="mute" style="margin:0">Everyone plays on their phones. ${g.ch&&!g.ch.done?`The ${SLOTN[g.ch.slot]} challenge is running.`:g.trib&&g.trib.stage!=="done"?"Our tribal is voting.":""}</p></div>`;
   app.innerHTML=`<div class="wrap"><div class="top"><div><h2 style="margin:0">Game base</h2><span class="status">Keep this screen open and awake. Everyone plays on their own phone.</span><div class="links"><a href="#" id="lv">Close the game</a><a href="#" id="rules">How to play</a></div></div></div>
   <div class="panel" style="text-align:center"><p class="mute" style="margin:0">Join at this page's address with code</p><div class="big" style="color:var(--torch2);text-shadow:0 0 24px rgba(255,150,50,.4)">${esc(g.code)}</div><p class="status" style="margin:0">${esc(S.status||"Starting…")}</p></div>
   ${phase}${g.pl.length?scores(g):`<div class="panel"><p style="margin:0">No players yet.</p></div>`}<details><summary>What happened</summary><div class="log">${g.log.map(l=>`<div>${esc(l)}</div>`).join("")}</div></details></div>`;
@@ -418,7 +433,8 @@ function bind(g,me){
   if(me){on("hoston",()=>mutate(()=>{H.hostOn=!H.hostOn;if(!H.hostOn)H.voice=false}));on("voice",()=>{ls.set("wa.voice",!VOICE());render()})}
   if(!me)return;
   all("[data-mo]",b=>send({t:"moment",m:b.dataset.mo}));
-  on("skipR",()=>send({t:"moment",m:"Rs"}));
+  all("[data-tw]",b=>send({t:"twist",k:b.dataset.tw}));
+  all("[data-pr2]",b=>send({t:"pred2",c:b.dataset.pr2}));
   all("[data-pr]",b=>send({t:"pred",c:b.dataset.pr}));
   all("[data-tv]",b=>send({t:"tvote",tg:b.dataset.tv}));
   on("reveal",()=>send({t:"reveal"}));

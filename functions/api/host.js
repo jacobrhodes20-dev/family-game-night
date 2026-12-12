@@ -55,7 +55,7 @@ function facts(g, kind) {
   const c = g.ch;
   const TYPE = { tap: "reaction", mem: "memory", puz: "puzzle" };
   if (kind === "open") lines.push("Moment: the episode is starting. Welcome everyone and name the season leader.");
-  if (kind === "ch" && c) lines.push(`Moment: ${c.win ? name(c.win) : "nobody"} won the ${c.slot === "R" ? "reward" : "immunity"} challenge, a ${TYPE[c.type]} challenge.${c.slot === "I" && c.win && g.tv ? " They are safe at the family's own tribal vote." : ""} React to it.`);
+  if (kind === "ch" && c) lines.push(`Moment: ${c.win ? name(c.win) : "nobody"} won the ${({ R: "reward", I: "immunity", B: "bonus" })[c.slot]} challenge, a ${TYPE[c.type]} challenge.${c.slot === "I" && c.win && g.tv ? " They are safe at the family's own tribal vote." : ""} React to it.`);
   if (kind === "tribal") lines.push(`Moment: predictions are now locked for the show's tribal council. Guesses: ${(g.pl || []).map(p => `${p.n} picked ${p.pred || "nobody"}`).join(", ")}. Build suspense without hinting at the answer.`);
   if (kind === "vote" && g.trib?.res) lines.push(`Moment: the family's own tribal vote is done. ${g.trib.res.out ? `${name(g.trib.res.out)} was voted out and loses points${g.trib.res.tie ? " after a tie broken at random" : ""}.` : "Nobody was voted out."} React.`);
   if (kind === "recap" && g.rv) lines.push(`Moment: the episode is scored. Tonight's totals: ${(g.pl || []).map(p => `${p.n} ${g.rv[p.id]?.total ?? 0}`).join(", ")}. Recap the night and the standings in a fun way.`);
