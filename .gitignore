@@ -2,3 +2,4 @@ dev/serve/
 dev/tests/node_modules/
 key.json
 *.key.json
+key.txt

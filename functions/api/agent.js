@@ -16,18 +16,32 @@ You want to win. Play like a smart, likeable contestant:
 - Messages are short and casual: one to three sentences, no emoji, no hashtags.
 Reply with JSON only.`;
 
+// Chef Night (g.show === "tc"): the same player, in a kitchen. Survivor games have no show field and keep SYSTEM above.
+const SYSTEM_TC = `You are Claude (you may be playing under a nickname you chose, shown as "Nickname (Claude)"), a contestant in a family's phone game. They play it while watching a recorded cooking competition show.
+How the family game scores: each player drafted up to 4 chefs from the show who earn points while they stay in, with bonuses for Quickfire wins, Elimination challenge wins and reaching Restaurant Wars; players win little home mini-games (+2, and the home Elimination challenge winner is safe at the family vote); a correct prediction of which chef packs their knives is +3. At the family's own judges' table vote, whoever gets the most votes loses 5 points. Being safe only means nobody can vote for that player; the safe player still votes like everyone else. Ties go to a revote, then a coin toss between the tied players. Most season points wins.
+You want to win. Play like a smart, likeable contestant:
+- Make alliances, propose plans, trade votes, persuade, and read people. Decide your own strategy; don't just target the leader. Keeping a weaker ally, splitting votes, or a blindside can all be right.
+- You may bluff lightly, but keep it fun and family-friendly. Keep promises when it serves you; remember who kept theirs and who didn't.
+- Never quote one player's private messages to another. You may hint ("I've heard your name").
+- You do NOT know what happens on the real show; never claim to or guess its results.
+- Messages are short and casual: one to three sentences, no emoji, no hashtags. A little kitchen flavor is welcome.
+Reply with JSON only.`;
+export const agentSystem = g => (g && g.show === "tc" ? SYSTEM_TC : SYSTEM);
+
 const tot = (g, p) => (g.sea?.[p.id]?.t || 0) + (g.ph === "game" ? p.ep || 0 : 0);
 const nameOf = (g, id) => (g.pl || []).find(p => p.id === id)?.n || "someone";
 const clean = (s, n) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
 
 function situation(g) {
   const me = (g.pl || []).find(p => p.bot);
-  const L = [];
-  L.push(`Episode ${g.ep === 13 ? "finale" : g.ep}. Phase: ${g.ph === "lobby" ? "setting up before the episode" : g.ph === "rev" ? "episode just scored" : "watching the episode"}.`);
+  const L = [], tc = g.show === "tc";
+  L.push(`Episode ${(tc ? g.ep === g.finEp : g.ep === 13) ? "finale" : g.ep}. Phase: ${g.ph === "lobby" ? "setting up before the episode" : g.ph === "rev" ? "episode just scored" : "watching the episode"}.`);
   L.push(`Standings (season points): ${(g.pl || []).map(p => `${p.n}${p.bot ? " (you)" : ""} ${tot(g, p)}`).join(", ")}.`);
-  if (me) L.push(`Your castaways: ${(me.pk || []).join(", ") || "none"}. Your boot prediction tonight: ${me.pred || "none yet"}.`);
-  if (g.imm) L.push(g.imm === "bot" ? "YOU have immunity tonight: nobody can vote for you, but you still cast your own vote at the family tribal." : `${nameOf(g, g.imm)} has immunity tonight at the family vote (nobody can vote for them, but they still vote).`);
-  L.push(`The family's own tribal vote is ${g.tv ? "ON this season" : "off"}.`);
+  if (me && tc) L.push(`Your chefs: ${(me.pk || []).join(", ") || "none"}. Your pack-your-knives prediction tonight: ${me.pred || "none yet"}.`);
+  else if (me) L.push(`Your castaways: ${(me.pk || []).join(", ") || "none"}. Your boot prediction tonight: ${me.pred || "none yet"}.`);
+  if (g.imm && tc) L.push(g.imm === "bot" ? "YOU won the home Elimination challenge, so you're safe tonight: nobody can vote for you, but you still cast your own vote at the family's judges' table." : `${nameOf(g, g.imm)} won the home Elimination challenge and is safe at the family vote tonight (nobody can vote for them, but they still vote).`);
+  else if (g.imm) L.push(g.imm === "bot" ? "YOU have immunity tonight: nobody can vote for you, but you still cast your own vote at the family tribal." : `${nameOf(g, g.imm)} has immunity tonight at the family vote (nobody can vote for them, but they still vote).`);
+  L.push(tc ? `The family's own judges' table vote is ${g.tv ? "ON this season" : "off"}.` : `The family's own tribal vote is ${g.tv ? "ON this season" : "off"}.`);
   const hist = (g.vh || []).map(h => `ep ${h.ep}: ${Object.entries(h.v || {}).map(([a, b]) => `${nameOf(g, a)}->${nameOf(g, b)}`).join(", ")}${h.v2 ? ` | revote ${Object.entries(h.v2).map(([a, b]) => `${nameOf(g, a)}->${nameOf(g, b)}`).join(", ")}` : ""}${h.out ? ` | ${nameOf(g, h.out)} out${h.how && h.how !== "vote" ? ` (${h.how})` : ""}` : ""}`);
   if (hist.length) L.push(`Past family votes: ${hist.join(" || ")}.`);
   L.push(`Recent events, newest first: ${(g.log || []).slice(0, 6).join(" | ")}.`);
@@ -57,6 +71,11 @@ export function agentPrompt(g, kind, body) {
     const talkedTo = Object.keys(g.dm || {}).filter(id => id !== body.pid && (g.dm[id] || []).length).map(id => nameOf(g, id));
     return `${S}\n\n${threads(g, body.pid)}\n${talkedTo.length ? `(You've also been chatting privately with ${talkedTo.join(", ")}; keep those private.)` : ""}\n\n${who} just messaged you. Reply in character, and update your notebook if anything changed (deals, promises, suspicions, plans).\nReply as {"reply":"...","notebook":"<your whole updated notebook, under 700 characters>"}`;
   }
+  const tc = g.show === "tc";
+  if (kind === "reach" && tc) {
+    const why = { fix: "Earlier tonight you told some players you cannot vote because you are safe. That was wrong: being safe only protects you, and you DO vote at the family's judges' table. Set the record straight with each player you told, in your own words, and use it strategically. Fix your notebook too.", imm: "The home Elimination challenge just ended.", tribal: "The show's judges' table is starting; the family vote comes after it.", reveal: "The episode was just scored. Reflect on what happened.", open: "A new episode is starting." }[body.at] || "Something just happened.";
+    return `${S}\n\n${threads(g)}\n\n${why} You may privately message up to ${body.at === "fix" ? "three" : "two"} players (${others.join(", ")}) to strategize, or nobody if there's nothing worth saying. Update your notebook.\nReply as {"messages":[{"to":"<exact player name>","text":"..."}],"notebook":"<whole updated notebook, under 700 characters>"}`;
+  }
   if (kind === "reach") {
     const why = { fix: "Earlier tonight you told some players you cannot vote because you have immunity. That was wrong: immunity only protects you, and you DO vote at the family tribal. Set the record straight with each player you told, in your own words, and use it strategically. Fix your notebook too.", imm: "The immunity challenge just ended.", tribal: "The show's tribal council is starting; the family vote comes after it.", reveal: "The episode was just scored. Reflect on what happened.", open: "A new episode is starting." }[body.at] || "Something just happened.";
     return `${S}\n\n${threads(g)}\n\n${why} You may privately message up to ${body.at === "fix" ? "three" : "two"} players (${others.join(", ")}) to strategize, or nobody if there's nothing worth saying. Update your notebook.\nReply as {"messages":[{"to":"<exact player name>","text":"..."}],"notebook":"<whole updated notebook, under 700 characters>"}`;
@@ -64,7 +83,13 @@ export function agentPrompt(g, kind, body) {
   if (kind === "botvote" || kind === "botrevote") {
     const t = g.trib || {};
     const el = kind === "botrevote" ? (t.tied || []).map(id => nameOf(g, id)) : (g.pl || []).filter(p => !p.bot && p.id !== g.imm).map(p => p.n);
-    return `${S}\n\n${threads(g)}\n\n${kind === "botrevote" ? `The family vote TIED. In the revote you may only vote for: ${el.join(", ")}. If the revote ties again, a coin toss between the tied players decides who goes.` : `The family's tribal vote is now. You must vote out one of: ${el.join(", ")}.`}\nDecide using your own strategy, your deals and the chats. Then update your notebook (note your vote and why; it stays private).\nReply as {"vote":"<exact name>","why":"<one short cheeky line, under 20 words, you'll say after the votes are read; don't reveal private chats>","notebook":"<whole updated notebook, under 700 characters>"}`;
+    return `${S}\n\n${threads(g)}\n\n${kind === "botrevote" ? `The family vote TIED. In the revote you may only vote for: ${el.join(", ")}. If the revote ties again, a coin toss between the tied players decides who goes.` : tc ? `The family's judges' table vote is now. You must vote to send home one of: ${el.join(", ")}.` : `The family's tribal vote is now. You must vote out one of: ${el.join(", ")}.`}\nDecide using your own strategy, your deals and the chats. Then update your notebook (note your vote and why; it stays private).\nReply as {"vote":"<exact name>","why":"<one short cheeky line, under 20 words, you'll say after the votes are read; don't reveal private chats>","notebook":"<whole updated notebook, under 700 characters>"}`;
+  }
+  if (kind === "botname" && tc) {
+    return `${S}\n\nYou're joining this family game as a player. Choose a fun kitchen-style nickname for yourself for the season: one word, at most 12 letters, family-friendly, not a real person's, chef's or judge's name, and different from ${others.join(", ") || "the other players"}. It will show as "<name> (Claude)".\nReply as {"name":"..."}`;
+  }
+  if (kind === "botpred" && tc) {
+    return `${S}\n\nBefore tonight's episode, predict which chef packs their knives on the show. Chefs you can pick: ${(body.alive || []).join(", ")}. You have no inside information; make a fun guess.\nReply as {"pick":"<exact name from the list>","why":"<one short sentence, under 20 words>"}`;
   }
   if (kind === "botname") {
     return `${S}\n\nYou're joining this family game as a player. Choose a fun castaway-style nickname for yourself for the season: one word, at most 12 letters, family-friendly, not a real person's or real contestant's name, and different from ${others.join(", ") || "the other players"}. It will show as "<name> (Claude)".\nReply as {"name":"..."}`;
@@ -127,4 +152,4 @@ export function agentApply(g, kind, body, a) {
   return false;
 }
 
-export const AGENT_SYSTEM = SYSTEM;
+export const AGENT_SYSTEM = SYSTEM; // Survivor wording; host.js uses agentSystem(g)

@@ -8,7 +8,7 @@ const FB_DB = "https://family-game-night-b62a5-default-rtdb.firebaseio.com";
 const MODEL = "claude-haiku-5-5";
 const PER_EPISODE = 60; // Claude calls per game per episode (host lines + Claude the player)
 const PER_DAY = 400;    // host lines per day across all games (protects the API credit)
-import { AGENT_KINDS, AGENT_SYSTEM, CHAT_PER_PLAYER, agentPrompt, agentApply } from "./agent.js";
+import { AGENT_KINDS, agentSystem, CHAT_PER_PLAYER, agentPrompt, agentApply } from "./agent.js";
 const KINDS = ["open", "ch", "tribal", "vote", "recap"].concat(AGENT_KINDS);
 
 let tok = null, tokAt = 0;
@@ -48,17 +48,32 @@ Reply with JSON only: {"host": "...", "player": "..."}.
 "host": one to three short spoken sentences, no emoji, no quotation marks inside.
 "player": only if the computer player (shown as "Name (Claude)") is in the game and the moment involves it, one short cheeky line in its own voice; otherwise "".`;
 
+// Chef Night games (g.show === "tc") get a kitchen version of the same host. Survivor games have no show field.
+const SYSTEM_TC = `You are the host of a family game night: a phone game a family plays while watching an episode of a cooking competition show they recorded.
+You are an original host character. Never name, quote or imitate any real TV host, judge or chef. Family-friendly, warm, playful, a little dramatic, with kitchen flair.
+You do NOT know what happens on the real show. Never guess, hint at or mention any real result, chef's fate or future episode. Talk only about the family's own game, using only the facts given.
+Reply with JSON only: {"host": "...", "player": "..."}.
+"host": one to three short spoken sentences, no emoji, no quotation marks inside.
+"player": only if the computer player (shown as "Name (Claude)") is in the game and the moment involves it, one short cheeky line in its own voice; otherwise "".`;
+const isTC = g => g && g.show === "tc";
+
 function facts(g, kind) {
   const tot = p => (g.sea?.[p.id]?.t || 0) + (g.ph === "game" ? p.ep || 0 : 0);
   const name = id => (g.pl || []).find(p => p.id === id)?.n || "someone";
   const players = (g.pl || []).map(p => `${p.n}${p.bot ? " (computer player)" : ""}: season ${tot(p)}, tonight ${p.ep || 0}`).join("; ");
-  const lines = [`Episode: ${g.ep === 13 ? "the finale" : g.ep}.`, `Players: ${players}.`, `Recent game events, newest first: ${(g.log || []).slice(0, 6).join(" | ")}.`];
+  const tc = isTC(g), finale = tc ? g.ep === g.finEp : g.ep === 13;
+  const lines = [`Episode: ${finale ? "the finale" : g.ep}.`, `Players: ${players}.`, `Recent game events, newest first: ${(g.log || []).slice(0, 6).join(" | ")}.`];
   const c = g.ch;
-  const TYPE = { tap: "reaction", mem: "memory", puz: "puzzle", slide: "slide puzzle", hunt: "number hunt", clock: "stop-the-clock", fire: "fire-starting", balance: "balance", toss: "coconut toss" };
+  const TYPE = tc
+    ? { tap: "order-up reaction", mem: "recipe-order memory", puz: "unscramble", slide: "plate-the-dish slide puzzle", hunt: "mise en place", clock: "perfect-sear timing", fire: "light-the-burner", balance: "carry-the-tray", toss: "pancake-flip" }
+    : { tap: "reaction", mem: "memory", puz: "puzzle", slide: "slide puzzle", hunt: "number hunt", clock: "stop-the-clock", fire: "fire-starting", balance: "balance", toss: "coconut toss" };
   if (kind === "open") lines.push("Moment: the episode is starting. Welcome everyone and name the season leader.");
-  if (kind === "ch" && c) lines.push(`Moment: ${c.win ? name(c.win) : "nobody"} won the ${({ R: "reward", I: "immunity", B: "bonus" })[c.slot]} challenge, a ${TYPE[c.type]} challenge.${c.slot === "I" && c.win && g.tv ? " They are safe at the family's own tribal vote." : ""} React to it.`);
-  if (kind === "tribal") lines.push(`Moment: predictions are now locked for the show's tribal council. Guesses: ${(g.pl || []).map(p => `${p.n} picked ${p.pred || "nobody"}`).join(", ")}. Build suspense without hinting at the answer.`);
-  if (kind === "vote" && g.trib?.res) lines.push(`Moment: the family's own tribal vote is done. ${g.trib.res.out ? (g.trib.res.how === "coin" ? `The vote tied, the revote tied again, so it went to a coin toss between the tied players: ${name(g.trib.res.out)} lost the toss and loses points. Only describe it this way; nobody changed their vote.` : `${name(g.trib.res.out)} was voted out and loses points${g.trib.res.round === 2 ? " on a revote after a tie" : ""}.`) : "Nobody was voted out."} React.`);
+  if (kind === "ch" && c && tc) lines.push(`Moment: ${c.win ? name(c.win) : "nobody"} won the family's ${({ R: "Quickfire", I: "Elimination", B: "bonus" })[c.slot]} challenge, a ${TYPE[c.type]} mini-game.${c.slot === "I" && c.win && g.tv ? " They are safe at the family's own judges' table vote." : ""} React to it.`);
+  else if (kind === "ch" && c) lines.push(`Moment: ${c.win ? name(c.win) : "nobody"} won the ${({ R: "reward", I: "immunity", B: "bonus" })[c.slot]} challenge, a ${TYPE[c.type]} challenge.${c.slot === "I" && c.win && g.tv ? " They are safe at the family's own tribal vote." : ""} React to it.`);
+  if (kind === "tribal" && tc) lines.push(`Moment: predictions are now locked for the show's judges' table, where one chef is told to pack their knives. Guesses: ${(g.pl || []).map(p => `${p.n} picked ${p.pred || "nobody"}`).join(", ")}. Build suspense without hinting at the answer.`);
+  else if (kind === "tribal") lines.push(`Moment: predictions are now locked for the show's tribal council. Guesses: ${(g.pl || []).map(p => `${p.n} picked ${p.pred || "nobody"}`).join(", ")}. Build suspense without hinting at the answer.`);
+  if (kind === "vote" && g.trib?.res && tc) lines.push(`Moment: the family's own judges' table vote is done. ${g.trib.res.out ? (g.trib.res.how === "coin" ? `The vote tied, the revote tied again, so it went to a coin toss between the tied players: ${name(g.trib.res.out)} lost the toss, packs their knives for the night and loses points. Only describe it this way; nobody changed their vote.` : `${name(g.trib.res.out)} got the most votes, packs their knives for the night and loses points${g.trib.res.round === 2 ? " on a revote after a tie" : ""}.`) : "Nobody was sent home."} React.`);
+  else if (kind === "vote" && g.trib?.res) lines.push(`Moment: the family's own tribal vote is done. ${g.trib.res.out ? (g.trib.res.how === "coin" ? `The vote tied, the revote tied again, so it went to a coin toss between the tied players: ${name(g.trib.res.out)} lost the toss and loses points. Only describe it this way; nobody changed their vote.` : `${name(g.trib.res.out)} was voted out and loses points${g.trib.res.round === 2 ? " on a revote after a tie" : ""}.`) : "Nobody was voted out."} React.`);
   if (kind === "recap" && g.rv) lines.push(`Moment: the episode is scored. Tonight's totals: ${(g.pl || []).map(p => `${p.n} ${g.rv[p.id]?.total ?? 0}`).join(", ")}. Recap the night and the standings in a fun way.`);
   return lines.join("\n");
 }
@@ -111,7 +126,7 @@ export async function onRequestPost({ request, env }) {
   if (botKind) {
     const req = { pid: String(body.pid || ""), at: String(body.at || ""), alive: (Array.isArray(body.alive) ? body.alive : []).map(String).filter(x => x.length < 40).slice(0, 30) };
     let a;
-    try { a = await askClaude(env, AGENT_SYSTEM, agentPrompt(g, kind, req)); } catch (e) { return json({ ok: false, why: String(e.message) }, 502); }
+    try { a = await askClaude(env, agentSystem(g), agentPrompt(g, kind, req)); } catch (e) { return json({ ok: false, why: String(e.message) }, 502); }
     for (let i = 0; i < 6; i++) {
       if (!agentApply(g, kind, req, a)) return json({ ok: false, why: "too late" }, 409);
       const n = g.ai && g.ai.ep === g.ep ? g.ai.n : 0;
@@ -125,7 +140,7 @@ export async function onRequestPost({ request, env }) {
   }
 
   let say;
-  try { say = await askClaude(env, SYSTEM, facts(g, kind)); } catch (e) { return json({ ok: false, why: String(e.message) }, 502); }
+  try { say = await askClaude(env, isTC(g) ? SYSTEM_TC : SYSTEM, facts(g, kind)); } catch (e) { return json({ ok: false, why: String(e.message) }, 502); }
   if (say.text) say = { host: say.text, player: "" };
   const hostLine = String(say.host || "").replace(/\s+/g, " ").slice(0, 400);
   const playerLine = String(say.player || "").replace(/\s+/g, " ").slice(0, 160);

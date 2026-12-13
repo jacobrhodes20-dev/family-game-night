@@ -280,7 +280,7 @@ function mutate(fn){if(!DBX||!S.code)return Promise.resolve();
   return DBX.tx(S.code,g=>{S.aiKind=null;S.aiBots=[];if(!g)return null;H=g;H.pl=H.pl||[];H.log=H.log||[];H.done=H.done||{};H.sea=H.sea||{};try{fn()}catch(e){console.warn(e)}H.v=(H.v||0)+1;if(!(H.appv>=APPV))H.appv=APPV;return H})
     .then(r=>{if(r?.committed){if(S.aiKind){const k=S.aiKind;S.aiKind=null;callHost(k)}if(S.aiBots?.length){const q=S.aiBots;S.aiBots=[];for(const [k,x] of q)callBot(k,x)}}return r})
     .catch(e=>{console.warn(e);setStatus("Couldn't save that. Check the internet and try again.")})}
-const APPV=20261213.1;
+const APPV=20261213.2;
 const newCode=()=>Array.from({length:4},()=>"BCDFGHJKLMNPRSTVWXZ"[rnd(19)]).join("");
 function joinMe(){let p=pl(S.pid);
   if(!p&&S.name&&H.pl.some(x=>!x.bot&&x.n.trim().toLowerCase()===S.name.trim().toLowerCase())){S.dup=true;return}
@@ -531,6 +531,7 @@ async function boot(){S.loaded=false;render();
   DBX.onConn(ok=>setStatus(ok?"":"Offline. Reconnecting…"));
   if(S.creating){S.creating=false;if(!await createGame()){setStatus("Couldn't start a game. Check the internet and try again.");return}save()}
   DBX.sub(S.code,g=>{S.loaded=true;
+    if(g&&g.show==="tc"){S.wrongShow=true;S.G=null;render();return}S.wrongShow=false;
     if(g&&g.appv>APPV&&!S.reloading){S.reloading=1;location.reload();return}
     if(g){g.pl=g.pl||[];g.log=g.log||[];g.done=g.done||{};g.sea=g.sea||{};
       const me=g.pl.find(p=>p.id===S.pid);
@@ -691,6 +692,7 @@ function setupPanel(g){return `<div class="panel" style="display:grid;gap:12px">
 function render(){
   if(!S.code&&!S.creating)return; // still on the start screen
   if(S.mem?.busy)return; // never redraw during a memory round
+  if(S.wrongShow){app.innerHTML=`<div class="wrap"><h2>Hi ${esc(S.name)}</h2><div class="panel"><p>That's a Top Chef game. Open it at <a href="top-chef">/top-chef</a>.</p><div class="row"><button class="ghost" id="over">Start over</button></div></div></div>`;bind(null,null);return}
   const g=S.G,me=g?.pl?.find(p=>p.id===S.pid);
   if(!g||!me){app.innerHTML=`<div class="wrap"><h2>Hi ${esc(S.name)}</h2><div class="panel"><p>${g?((g.kick||[]).includes(S.pid)?"You were removed from this game.":S.dup?`There's already a player called ${esc(S.name)} in this game. If that's you on another phone or browser, tap <b>That's me</b> to play from this one. Otherwise tap Start over and use a different name.`:"Joining…"):S.loaded&&S.code?`There's no game with code ${esc(S.code)}. Check the code with whoever started it.`:S.code?`Opening game ${esc(S.code)}…`:"Starting a new game…"}</p>${S.status?`<p class="status">${esc(S.status)}</p>`:""}<div class="row">${g&&S.dup?`<button id="claim">That's me</button>`:""}<button class="ghost" id="over">Start over</button><button class="ghost" id="rules">How to play</button></div></div>${picksBlock(null)}</div>`;bind(g,me);return}
   const seaT=(g.sea?.[me.id]?.t||0)+(g.ph==="game"?me.ep:0);const own=g.owner===S.pid;
