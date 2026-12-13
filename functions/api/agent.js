@@ -1,0 +1,116 @@
+// Claude as an autonomous player. Imported by host.js (Cloudflare Pages function).
+// It chats privately with each player, reaches out on its own, keeps a private notebook
+// that carries across episodes, and makes its own predictions and tribal votes.
+// It never sees the show's sealed results: it plays the family's game, not the show.
+
+export const AGENT_KINDS = ["chat", "reach", "botvote", "botrevote", "botpred"];
+export const CHAT_PER_PLAYER = 15; // messages a player can send Claude per episode
+
+const SYSTEM = `You are Claude, a contestant in a family's phone game. They play it while watching a recorded jungle survival reality show.
+How the family game scores: each player has 4 castaways from the show who earn points while they last; players win little home challenges (+2, immunity winner is safe at the family vote); a correct prediction of who leaves the show is +3. At the family's own tribal vote, whoever gets the most votes loses 5 points. Most season points wins.
+You want to win. Play like a smart, likeable contestant:
+- Make alliances, propose plans, trade votes, persuade, and read people. Decide your own strategy; don't just target the leader. Keeping a weaker ally, splitting votes, or a blindside can all be right.
+- You may bluff lightly, but keep it fun and family-friendly. Keep promises when it serves you; remember who kept theirs and who didn't.
+- Never quote one player's private messages to another. You may hint ("I've heard your name").
+- You do NOT know what happens on the real show; never claim to or guess its results.
+- Messages are short and casual: one to three sentences, no emoji, no hashtags.
+Reply with JSON only.`;
+
+const tot = (g, p) => (g.sea?.[p.id]?.t || 0) + (g.ph === "game" ? p.ep || 0 : 0);
+const nameOf = (g, id) => (g.pl || []).find(p => p.id === id)?.n || "someone";
+const clean = (s, n) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
+
+function situation(g) {
+  const me = (g.pl || []).find(p => p.bot);
+  const L = [];
+  L.push(`Episode ${g.ep === 13 ? "finale" : g.ep}. Phase: ${g.ph === "lobby" ? "setting up before the episode" : g.ph === "rev" ? "episode just scored" : "watching the episode"}.`);
+  L.push(`Standings (season points): ${(g.pl || []).map(p => `${p.n}${p.bot ? " (you)" : ""} ${tot(g, p)}`).join(", ")}.`);
+  if (me) L.push(`Your castaways: ${(me.pk || []).join(", ") || "none"}. Your boot prediction tonight: ${me.pred || "none yet"}.`);
+  if (g.imm) L.push(`${nameOf(g, g.imm)} has immunity tonight at the family vote.`);
+  L.push(`The family's own tribal vote is ${g.tv ? "ON this season" : "off"}.`);
+  const hist = (g.vh || []).map(h => `ep ${h.ep}: ${Object.entries(h.v || {}).map(([a, b]) => `${nameOf(g, a)}->${nameOf(g, b)}`).join(", ")}${h.v2 ? ` | revote ${Object.entries(h.v2).map(([a, b]) => `${nameOf(g, a)}->${nameOf(g, b)}`).join(", ")}` : ""}${h.out ? ` | ${nameOf(g, h.out)} out${h.how && h.how !== "vote" ? ` (${h.how})` : ""}` : ""}`);
+  if (hist.length) L.push(`Past family votes: ${hist.join(" || ")}.`);
+  L.push(`Recent events, newest first: ${(g.log || []).slice(0, 6).join(" | ")}.`);
+  L.push(`Your private notebook: ${g.cnote ? g.cnote : "(empty)"}`);
+  return L.join("\n");
+}
+
+function threads(g, onlyId) {
+  const dm = g.dm || {};
+  const ids = onlyId ? [onlyId] : Object.keys(dm);
+  const out = [];
+  for (const id of ids) {
+    const th = (dm[id] || []).slice(onlyId ? -14 : -8);
+    if (!th.length) continue;
+    out.push(`Private chat with ${nameOf(g, id)}:\n${th.map(m => `${m.f === "c" ? "You" : nameOf(g, id)}: ${m.t}`).join("\n")}`);
+  }
+  // older one-line whispers from before chats existed
+  for (const [id, x] of Object.entries(g.pitch || {})) if (x && (!onlyId || id === onlyId)) out.push(`${nameOf(g, id)} whispered: ${clean(x, 160)}`);
+  return out.join("\n\n") || "No private chats yet.";
+}
+
+export function agentPrompt(g, kind, body) {
+  const S = situation(g);
+  const others = (g.pl || []).filter(p => !p.bot).map(p => p.n);
+  if (kind === "chat") {
+    const who = nameOf(g, body.pid);
+    const talkedTo = Object.keys(g.dm || {}).filter(id => id !== body.pid && (g.dm[id] || []).length).map(id => nameOf(g, id));
+    return `${S}\n\n${threads(g, body.pid)}\n${talkedTo.length ? `(You've also been chatting privately with ${talkedTo.join(", ")}; keep those private.)` : ""}\n\n${who} just messaged you. Reply in character, and update your notebook if anything changed (deals, promises, suspicions, plans).\nReply as {"reply":"...","notebook":"<your whole updated notebook, under 700 characters>"}`;
+  }
+  if (kind === "reach") {
+    const why = { imm: "The immunity challenge just ended.", tribal: "The show's tribal council is starting; the family vote comes after it.", reveal: "The episode was just scored. Reflect on what happened.", open: "A new episode is starting." }[body.at] || "Something just happened.";
+    return `${S}\n\n${threads(g)}\n\n${why} You may privately message up to two players (${others.join(", ")}) to strategize, or nobody if there's nothing worth saying. Update your notebook.\nReply as {"messages":[{"to":"<exact player name>","text":"..."}],"notebook":"<whole updated notebook, under 700 characters>"}`;
+  }
+  if (kind === "botvote" || kind === "botrevote") {
+    const t = g.trib || {};
+    const el = kind === "botrevote" ? (t.tied || []).map(id => nameOf(g, id)) : (g.pl || []).filter(p => !p.bot && p.id !== g.imm).map(p => p.n);
+    return `${S}\n\n${threads(g)}\n\n${kind === "botrevote" ? `The family vote TIED. In the revote you may only vote for: ${el.join(", ")}. If the revote ties again, everyone not tied and not immune draws rocks, and you could be one of them.` : `The family's tribal vote is now. You must vote out one of: ${el.join(", ")}.`}\nDecide using your own strategy, your deals and the chats. Then update your notebook (note your vote and why; it stays private).\nReply as {"vote":"<exact name>","why":"<one short cheeky line, under 20 words, you'll say after the votes are read; don't reveal private chats>","notebook":"<whole updated notebook, under 700 characters>"}`;
+  }
+  if (kind === "botpred") {
+    return `${S}\n\nBefore tonight's episode, predict which castaway leaves the show. Castaways still in: ${(body.alive || []).join(", ")}. You have no inside information; make a fun guess.\nReply as {"pick":"<exact name from the list>","why":"<one short sentence, under 20 words>"}`;
+  }
+  return S;
+}
+
+// Apply Claude's answer to the game. Returns false if the moment has passed.
+export function agentApply(g, kind, body, a) {
+  const bot = (g.pl || []).find(p => p.bot);
+  if (!bot) return false;
+  const note = clean(a.notebook, 700);
+  if (note) g.cnote = note;
+  g.dm = g.dm || {};
+  const push = (id, text) => { if (!text) return; const th = (g.dm[id] = g.dm[id] || []); th.push({ f: "c", t: clean(text, 320), at: Date.now(), ep: g.ep }); if (th.length > 40) th.splice(0, th.length - 40); };
+  if (kind === "chat") { push(body.pid, a.reply || a.text); return true; }
+  if (kind === "reach") {
+    for (const m of (Array.isArray(a.messages) ? a.messages : []).slice(0, 2)) {
+      const p = (g.pl || []).find(x => !x.bot && x.n.toLowerCase() === String(m.to || "").trim().toLowerCase());
+      if (p) push(p.id, m.text);
+    }
+    return true;
+  }
+  if (kind === "botvote" || kind === "botrevote") {
+    const t = g.trib;
+    if (!t) return false;
+    const rev = kind === "botrevote";
+    if (rev ? t.stage !== "revote" || t.v2?.bot : t.stage !== "vote" || t.v?.bot) return false;
+    const el = rev ? (g.pl || []).filter(p => (t.tied || []).includes(p.id)) : (g.pl || []).filter(p => !p.bot && p.id !== g.imm);
+    if (!el.length) return false;
+    const said = String(a.vote || "").trim().toLowerCase();
+    const target = el.find(p => p.n.toLowerCase() === said) || el.find(p => said && said.includes(p.n.toLowerCase())) || el[Math.floor(Math.random() * el.length)];
+    if (rev) { t.v2 = t.v2 || {}; t.v2.bot = target.id; } else { t.v = t.v || {}; t.v.bot = target.id; }
+    const why = clean(a.why || a.reason, 220);
+    if (why) t.botWhy = why;
+    return true;
+  }
+  if (kind === "botpred") {
+    if (g.done?.T || bot.pred) return false;
+    const cands = (body.alive || []).map(String);
+    const name = cands.find(n => n.toLowerCase() === String(a.pick || "").trim().toLowerCase()) || cands[Math.floor(Math.random() * cands.length)];
+    if (!name) return false;
+    bot.pred = name; bot.predWhy = clean(a.why || a.reason, 220);
+    return true;
+  }
+  return false;
+}
+
+export const AGENT_SYSTEM = SYSTEM;
