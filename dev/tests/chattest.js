@@ -1,0 +1,24 @@
+const {chromium}=require('playwright');const FONTS=require('./fontcss.js');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2});
+await ctx.route(/gstatic\.com/,r=>r.fulfill({body:'',contentType:'text/javascript'}));await ctx.route('**/fonts.googleapis.com/**',r=>r.fulfill({body:FONTS,contentType:'text/css'}));
+const calls=[];await ctx.route('**/api/host',async r=>{calls.push(JSON.parse(r.request().postData()||'{}'));r.fulfill({body:'{"ok":true}',contentType:'application/json'})});
+const errs=[];const W=ms=>new Promise(r=>setTimeout(r,ms));const D='/tmp/claude-0/s/520893224807/scratchpad/chat_';
+const mk=async h=>{const p=await ctx.newPage();p.on('pageerror',e=>errs.push(h+e.message));await p.goto('http://localhost:8771/index.html?ai=1#'+h);return p};
+const A=await mk('t1');await A.fill('#nm','Jacob Sr');await A.click('#start');await W(800);const code=await A.evaluate(()=>__wa.S.code);
+const H=await mk('t2');await H.fill('#nm','Heather');await H.fill('#cd',code);await H.click('#join');await W(900);
+await A.click('#opts summary');await A.click('#botp');await W(300);await A.click('#tv');await W(300);
+await H.click('#cchat summary');await W(200);await H.fill('#wh','Claude, want to team up against Jacob Sr?');await H.click('#whgo');await W(800);
+const typing=await H.isVisible('.typing');
+// simulate Claude's reply landing in the game (what the server function does)
+const reply=async(pid,text)=>A.evaluate(({pid,text})=>{const k=Object.keys(localStorage).find(x=>x.startsWith('wadb.')&&!x.startsWith('wadb.av'));const g=JSON.parse(localStorage.getItem(k));g.dm=g.dm||{};(g.dm[pid]=g.dm[pid]||[]).push({f:'c',t:text,at:Date.now(),ep:g.ep});g.v++;localStorage.setItem(k,JSON.stringify(g));new BroadcastChannel('wadb').postMessage(k.slice(5))},{pid,text});
+const hid=await H.evaluate(()=>__wa.S.pid),aid=await A.evaluate(()=>__wa.S.pid);
+await reply(hid,"I'm listening. What's in it for me if Jacob Sr goes?");await W(800);
+await H.screenshot({path:D+'thread.png'});
+await reply(aid,"Psst. Heather's been chatty tonight. Want to compare notes?");await W(900);
+const toast=await A.isVisible('.toast');await A.screenshot({path:D+'toast.png'});
+await A.click('[data-e="6"]');await W(300);await A.click('#go');await W(800);
+await A.click('[data-mo="R"]');await W(400);await A.click('[data-mo="I"]');await W(400);
+await A.evaluate(()=>__wa.dev(({H,readVotes})=>{}));
+await A.click('[data-mo="T"]');await W(800);
+console.log('typing shown:',typing,'| toast on Jacob:',toast,'| calls:',calls.map(c=>c.kind+(c.at?':'+c.at:'')+(c.kind==='chat'?':'+(c.pid===hid?'heather':'?'):'')).join(', '));
+console.log('errors',errs);await b.close()})();
