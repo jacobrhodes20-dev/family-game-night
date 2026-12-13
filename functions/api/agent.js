@@ -59,7 +59,7 @@ export function agentPrompt(g, kind, body) {
   }
   if (kind === "reach") {
     const why = { imm: "The immunity challenge just ended.", tribal: "The show's tribal council is starting; the family vote comes after it.", reveal: "The episode was just scored. Reflect on what happened.", open: "A new episode is starting." }[body.at] || "Something just happened.";
-    return `${S}\n\n${threads(g)}\n\n${why} You may privately message up to two players (${others.join(", ")}) to strategize, or nobody if there's nothing worth saying. Update your notebook.\nReply as {"messages":[{"to":"<exact player name>","text":"..."}],"notebook":"<whole updated notebook, under 700 characters>"}`;
+    return `${S}\n\n${threads(g)}\n\n${why} You may privately message up to ${body.at === "fix" ? "three" : "two"} players (${others.join(", ")}) to strategize, or nobody if there's nothing worth saying. Update your notebook.\nReply as {"messages":[{"to":"<exact player name>","text":"..."}],"notebook":"<whole updated notebook, under 700 characters>"}`;
   }
   if (kind === "botvote" || kind === "botrevote") {
     const t = g.trib || {};
@@ -85,7 +85,7 @@ export function agentApply(g, kind, body, a) {
   const push = (id, text) => { if (!text) return; const th = (g.dm[id] = g.dm[id] || []); th.push({ f: "c", t: clean(text, 320), at: Date.now(), ep: g.ep }); if (th.length > 40) th.splice(0, th.length - 40); };
   if (kind === "chat") { push(body.pid, a.reply || a.text); return true; }
   if (kind === "reach") {
-    for (const m of (Array.isArray(a.messages) ? a.messages : []).slice(0, 2)) {
+    for (const m of (Array.isArray(a.messages) ? a.messages : []).slice(0, body.at === "fix" ? 3 : 2)) {
       const p = (g.pl || []).find(x => !x.bot && x.n.toLowerCase() === String(m.to || "").trim().toLowerCase());
       if (p) push(p.id, m.text);
     }
