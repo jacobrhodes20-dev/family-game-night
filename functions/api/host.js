@@ -54,7 +54,7 @@ function facts(g, kind) {
   const players = (g.pl || []).map(p => `${p.n}${p.bot ? " (computer player)" : ""}: season ${tot(p)}, tonight ${p.ep || 0}`).join("; ");
   const lines = [`Episode: ${g.ep === 13 ? "the finale" : g.ep}.`, `Players: ${players}.`, `Recent game events, newest first: ${(g.log || []).slice(0, 6).join(" | ")}.`];
   const c = g.ch;
-  const TYPE = { tap: "reaction", mem: "memory", puz: "puzzle" };
+  const TYPE = { tap: "reaction", mem: "memory", puz: "puzzle", slide: "slide puzzle", hunt: "number hunt", clock: "stop-the-clock", fire: "fire-starting", balance: "balance", toss: "coconut toss" };
   if (kind === "open") lines.push("Moment: the episode is starting. Welcome everyone and name the season leader.");
   if (kind === "ch" && c) lines.push(`Moment: ${c.win ? name(c.win) : "nobody"} won the ${({ R: "reward", I: "immunity", B: "bonus" })[c.slot]} challenge, a ${TYPE[c.type]} challenge.${c.slot === "I" && c.win && g.tv ? " They are safe at the family's own tribal vote." : ""} React to it.`);
   if (kind === "tribal") lines.push(`Moment: predictions are now locked for the show's tribal council. Guesses: ${(g.pl || []).map(p => `${p.n} picked ${p.pred || "nobody"}`).join(", ")}. Build suspense without hinting at the answer.`);

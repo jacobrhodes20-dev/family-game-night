@@ -65,6 +65,23 @@ label{font-weight:600;color:var(--brass2);font-size:15px}
 .btnlike{font:700 17px Barlow,sans-serif;border-radius:12px;padding:13px 20px;min-height:50px;cursor:pointer;color:#2a0f04;background:linear-gradient(180deg,#ff8a4c,#e4572e 55%,#c9431f);box-shadow:inset 0 1px 0 rgba(255,230,190,.6),0 2px 0 #6a210b;display:inline-flex;align-items:center}
 .btnlike.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .sheet{z-index:7}
+.arena{position:fixed;inset:0;z-index:9;background:var(--bg);background-image:radial-gradient(90% 50% at 50% 110%,rgba(238,100,40,.35),transparent 70%);display:flex;flex-direction:column;padding:16px max(16px,env(safe-area-inset-left));overflow:auto;touch-action:manipulation}
+.ahead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.ahead .mkick{font-size:18px}
+.abody{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:10px 0}
+.atime{text-align:center;font-family:var(--disp);font-size:28px;color:var(--torch2);margin:0}
+.slide{display:grid;grid-template-columns:repeat(3,86px);gap:6px}.slide button{width:86px;height:86px;min-height:0;padding:0;font-family:var(--disp);font-size:34px;border-radius:12px}
+.slide .hole{background:rgba(0,0,0,.35);box-shadow:inset 0 2px 8px rgba(0,0,0,.6)}
+.hunt{display:grid;grid-template-columns:repeat(4,72px);gap:8px}.hunt button{width:72px;height:72px;min-height:0;padding:0;font-family:var(--disp);font-size:28px;background:var(--parch);color:var(--char);box-shadow:0 3px 0 #8a6a3a}
+.hunt .got{opacity:.2}.hunt .bad{background:var(--bad);color:#fff}
+.hnext{font-size:20px;text-align:center;margin:0}
+.bigclock{font-family:var(--disp);font-size:72px;color:var(--ink);transition:opacity .4s}.bigclock.hidden{opacity:.35}
+.firepit{height:200px;display:flex;align-items:flex-end;justify-content:center}.firepit .torch{transform-origin:50% 100%;transition:transform .15s}
+.bal{position:relative;border-radius:50%;background:radial-gradient(circle,#3a2414,#1a0f08);box-shadow:inset 0 0 0 2px var(--line),inset 0 10px 30px rgba(0,0,0,.6);touch-action:none}
+.bal .ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 3px var(--torch2),0 0 20px rgba(255,180,60,.4)}
+.bal .ball{position:absolute;left:calc(50% - 14px);top:calc(50% - 14px);width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#c99a52 60%,#6e4a22)}.bal .ball.in{box-shadow:0 0 14px rgba(255,200,90,.9)}
+.toss{position:relative;width:300px;height:140px;border-radius:16px;background:linear-gradient(180deg,#1f4a33,#12301f);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.toss .arrow{position:absolute;left:50%;top:6px;transform:translateX(-50%);color:var(--torch2);font-size:24px}
+.toss .target{position:absolute;left:calc(50% - 26px);top:56px;width:52px;height:52px;border-radius:50%;background:repeating-radial-gradient(circle,#efe2c4 0 6px,#c0392b 6px 12px)}.toss .target.hit{outline:4px solid var(--torch2)}
 .chat summary{list-style:none;display:flex;align-items:center;padding:0}.chat summary::-webkit-details-marker{display:none}
 .badge{background:var(--torch);color:#2a0f04;font-size:12px;font-weight:800;border-radius:999px;padding:2px 8px}
 .thread{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto;padding:4px 2px}
@@ -221,6 +238,7 @@ const RULES=`<div class="rules">
 <h3>2. Home challenges</h3><ol><li>When the show's reward challenge starts, anyone taps <b>Reward challenge</b>. When the immunity challenge starts, anyone taps <b>Immunity challenge</b>.</li><li>The game picks Reaction, Memory or Puzzle at random. Everyone gets the identical challenge.</li><li><b>Reaction:</b> tap the moment the screen says TAP. Too early and you're out. <b>Memory:</b> watch the colors flash, then repeat them. Each round adds one. <b>Puzzle:</b> unscramble a castaway's name.</li><li>The winner gets +${CH}. No reward challenge on the show? Skip it.</li></ol>
 <h3>3. Predict the boot</h3><ol><li>Any time before the show's tribal council, pick who you think goes home. You can change your mind until someone taps <b>Tribal council</b>, which locks everyone's pick.</li><li>Right: +${PRED}. In a double elimination, either name counts. At the finale, predict the winner instead.</li></ol>
 <h3>Your avatar</h3><ol><li>Tap your picture at the top left to change it. Take a selfie or choose a photo and it turns into a cartoon on your phone. The photo itself never leaves your phone, only the small cartoon.</li><li>Or pick one of 20 carved masks. Until you choose, you get a mask picked from your name.</li></ol>
+<h3>Challenge games</h3><ol><li>Nine games take turns, so you see each one before any repeats: Reaction, Memory, Puzzle, Slide puzzle, Number hunt, Stop the clock, Fire starter, Balance and Coconut toss.</li><li>Everyone gets the exact same puzzle or layout. Best score wins +${CH}. Tap Start when you're ready.</li></ol>
 <h3>Twists</h3><ol><li>Every episode has a <b>Twists</b> menu under the moment buttons. It's always there, so it never gives anything away.</li><li><b>Second tribal council:</b> if the show holds two tribals, tap it. Everyone makes a second prediction, which locks when someone taps <b>Second tribal</b>. Each correct call is +${PRED}.</li><li><b>Bonus challenge:</b> an extra home challenge for any extra competition on the show. Win it: +${CH}.</li><li><b>No reward challenge tonight:</b> skips the reward challenge.</li></ol>
 <h3>Our tribal (optional)</h3><ol><li>Turn it on in Options to add a vote among the players after the show's tribal. The immunity challenge winner is safe. Most votes loses ${SNUFF} points.</li><li>Ties work like the show: a revote where the tied players don't vote and everyone else can only vote for them. If it's still tied, the tied players are safe and everyone else (except the immunity winner) draws rocks. The unlucky one loses the points.</li></ol>
 <h3>Claude, the computer player (optional)</h3><ol><li>Turn on <b>Claude plays</b> in Options to add a computer player that lives in the game. It drafts 4 castaways at random and scores like everyone else.</li><li>It enters every challenge with a believable result, so it can win, including immunity.</li><li>It predicts the boot at random. It never sees the sealed results.</li><li>At our tribal it votes for the season leader, and it can be voted out like anyone else.</li><li>When Claude hosts is available, Claude is a real player: you can <b>chat with it privately</b>, make deals and ask for its vote, and it messages people on its own after the immunity challenge, at tribal and after the reveal. It keeps a private notebook of deals and grudges from week to week. It also makes its own boot prediction and decides its own votes, including revotes, and explains its vote after the votes are read.</li></ol>
@@ -316,10 +334,11 @@ const QUIP={vote:["Nothing personal. It's a numbers game.","The leader has a tar
 function addBot(){if(bot()||H.pl.length>=8)return;H.pl.push({id:BOT,n:"Claude",bot:1,pk:shuffle(alive()).slice(0,4),lk:0,ak:0,ep:0,pred:null,lines:[]});log("Claude (computer player) joined and drafted "+bot().pk.join(", "));aiBot("botname")}
 function botPredict(){const b=bot();if(b)b.pred=pick1(fin()?CAST.filter(n=>!outBefore(13).includes(n)):alive())}
 function botChallenge(c){const b=bot();if(!b||c.res[BOT]!=null)return;
-  if(!c.botAt)c.botAt=c.at+({tap:c.d+600+rnd(2500),mem:12000+rnd(20000),puz:20000+rnd(50000)})[c.type];
+  if(!c.botAt)c.botAt=c.at+(GAMES[c.type]?30000:({tap:c.d+600+rnd(2500),mem:12000+rnd(20000),puz:20000+rnd(50000)})[c.type]);
   if(Date.now()<c.botAt)return;
   if(c.type==="tap"){const ms=250+rnd(200);c.res[BOT]=ms;c.raw[BOT]=ms}
   else if(c.type==="mem"){const r=3+rnd(6);c.res[BOT]=(100-r)*1e7+r*2600;c.raw[BOT]=r}
+  else if(GAMES[c.type]){const raw=c.botRaw??botGame(c.type);c.res[BOT]=gameScore(c.type,raw);c.raw[BOT]=raw}
   else{const ms=c.botAt-c.at;c.res[BOT]=ms;c.raw[BOT]=ms}
   if(H.pl.every(x=>c.res[x.id]!=null))endCh();pub()}
 function botVote(t){const b=bot();if(!b)return;const el=H.pl.filter(x=>x.id!==BOT&&x.id!==H.imm);if(!el.length)return;
@@ -339,7 +358,9 @@ function act(p,a){const ph=H.ph;
     if(c.type==="tap")v=a.early?1e12:Math.max(0,a.ms|0);
     else if(c.type==="puz")v=String(a.ans||"").toLowerCase().replace(/\s/g,"")===c.ans.toLowerCase()?Math.max(0,a.ms|0):1e12;
     else if(c.type==="mem")v=(100-Math.max(0,Math.min(c.seq.length,a.r|0)))*1e7+Math.max(0,a.ms|0);
-    c.res[p.id]=v;c.raw[p.id]=c.type==="mem"?(a.r|0):(a.ms|0);if(H.pl.every(x=>c.res[x.id]!=null))endCh()}
+    let raw=c.type==="mem"?(a.r|0):(a.ms|0);
+    if(GAMES[c.type]){raw=a.giveup?0:Math.max(0,Math.min(GAMES[c.type].hi?20000:600000,a.raw|0));v=a.giveup?1e12:gameScore(c.type,raw)}
+    c.res[p.id]=v;c.raw[p.id]=raw;if(H.pl.every(x=>c.res[x.id]!=null))endCh()}
   else if(a.t==="tvote"&&H.trib?.stage==="revote"){const t=H.trib;if(!t.tied.includes(p.id)&&t.tied.includes(a.tg)){t.v2[p.id]=a.tg;if(H.pl.filter(x=>!t.tied.includes(x.id)).every(x=>t.v2[x.id]))readVotes()}}
   else if(a.t==="tvote"&&H.trib?.stage==="vote"){const t=H.trib;if(p.id!==H.imm||true){const el=H.pl.filter(x=>x.id!==p.id&&x.id!==H.imm);if(el.some(x=>x.id===a.tg)){t.v[p.id]=a.tg;if(H.pl.every(x=>t.v[x.id]||!H.pl.some(y=>y.id!==x.id&&y.id!==H.imm)))readVotes()}}}
   else if(a.t==="reveal"&&ph==="game"&&H.done.T&&(!H.tw2||H.done.T2)&&(!H.tv||H.trib?.stage==="done")){if(fin())H.ph="fin";else{reveal();aiBot("reach",{at:"reveal"})}}
@@ -363,18 +384,83 @@ function moment(m,p){
   if(m==="T2"){if(!H.tw2)return;if(H.ch&&!H.ch.done)endCh();H.done.T2=1;log(`${p.n} locked everyone's second-tribal prediction`);H.done.T2=1;return}
   if(m==="V"){H.done.V=1;const el=H.pl.filter(x=>x.id!==H.imm);H.trib={v:{},stage:"vote",reads:[],res:null};if(bot()&&AI){H.trib.botDue=Date.now()+25000;aiBot("botvote")}else botVote(H.trib);log("Our tribal council: everyone vote");if(el.length<2||H.pl.every(x=>H.trib.v[x.id]||!H.pl.some(y=>y.id!==x.id&&y.id!==H.imm)))readVotes()}
   H.done[m]=1}
-function startCh(slot){const type=["tap","mem","puz"][rnd(3)];const c={id:Date.now()%1e7,slot,type,res:{},raw:{},at:Date.now()};
+function nextType(){const all=["tap","mem","puz"].concat(GTYPES);if(!Array.isArray(H.bag)||!H.bag.length){let b=shuffle(all.slice());if(b[b.length-1]===H.lastType&&b.length>1)[b[0],b[b.length-1]]=[b[b.length-1],b[0]];H.bag=b}const t=H.bag.pop();H.lastType=t;return t}
+function startCh(slot){const type=nextType();const c={id:Date.now()%1e7,slot,type,res:{},raw:{},at:Date.now(),seed:rnd(1e9)};
   if(type==="tap")c.d=2500+rnd(3500);
   if(type==="mem")c.seq=Array.from({length:15},()=>rnd(4));
   if(type==="puz"){const pool=CAST.filter(n=>n.replace(" ","").length>=4);const ans=pool[rnd(pool.length)].replace(" ","");let sc=ans;for(let i=0;i<10&&sc.toLowerCase()===ans.toLowerCase();i++)sc=shuffle(ans.toUpperCase().split("")).join("");c.ans=ans;c.scr=sc}
-  c.botAt=c.at+({tap:(c.d||0)+600+rnd(2500),mem:12000+rnd(20000),puz:20000+rnd(50000)})[type];
+  if(GAMES[type]){c.botRaw=botGame(type);c.botAt=c.at+({slide:c.botRaw,hunt:c.botRaw,fire:c.botRaw,clock:9000+rnd(6000),balance:26000+rnd(6000),toss:12000+rnd(8000)})[type]}
+  else c.botAt=c.at+({tap:(c.d||0)+600+rnd(2500),mem:12000+rnd(20000),puz:20000+rnd(50000)})[type];
   H.ch=c}
 function endCh(){const c=H.ch;if(!c||c.done)return;c.done=1;const ent=Object.entries(c.res).filter(([,v])=>v<1e12).sort((a,b)=>a[1]-b[1]);
   const top=ent.length&&!(ent[1]&&ent[1][1]===ent[0][1])?pl(ent[0][0]):null;
-  const how=w=>c.type==="tap"?`${(c.raw[w.id]/1000).toFixed(3)}s`:c.type==="mem"?`${c.raw[w.id]} in a row`:`${(c.raw[w.id]/1000).toFixed(1)}s`;
+  const how=w=>GAMES[c.type]?GAMES[c.type].fmt(c.raw[w.id]):c.type==="tap"?`${(c.raw[w.id]/1000).toFixed(3)}s`:c.type==="mem"?`${c.raw[w.id]} in a row`:`${(c.raw[w.id]/1000).toFixed(1)}s`;
   if(top){top.ep+=CH;top.lines.push(`Won the ${SLOTN[c.slot]} challenge: +${CH}`);if(c.slot==="I"){H.imm=top.id;aiBot("reach",{at:"imm"})}c.win=top.id;if(top.id===BOT)log(`${bot()?.n||"Claude"}: "${pick1(QUIP.won)}"`);log(`${top.n} wins the ${SLOTN[c.slot]} challenge (${how(top)}): +${CH}`);hostSay("ch",`${top.n} won the ${SLOTN[c.slot]} challenge, a ${CHN[c.type].toLowerCase()} challenge, with ${how(top)}`)}
   else log(`Nobody won the ${SLOTN[c.slot]} challenge${c.type==="puz"?`. It was ${c.ans}`:""}`)}
 const LIM={tap:20000,mem:120000,puz:90000};
+/* ---------- new mini games: each runs full-screen, everyone gets the same layout from the challenge's seed ---------- */
+const GAMES={
+  slide:{name:"Slide puzzle",how:"Slide the tiles into order, 1 to 8. Fastest wins.",lim:180000,bot:[25000,80000],fmt:r=>`${(r/1000).toFixed(1)}s`},
+  hunt:{name:"Number hunt",how:"Tap the numbers 1 to 16 in order. A wrong tap adds a second.",lim:90000,bot:[12000,28000],fmt:r=>`${(r/1000).toFixed(1)}s`},
+  clock:{name:"Stop the clock",how:"The timer hides after a few seconds. Stop it as close to the target as you can.",lim:45000,bot:[40,700],fmt:r=>`off by ${(r/1000).toFixed(2)}s`},
+  fire:{name:"Fire starter",how:"Tap as fast as you can to build the fire. 40 taps.",lim:60000,bot:[7500,14000],fmt:r=>`${(r/1000).toFixed(1)}s`},
+  balance:{name:"Balance",how:"Tilt your phone to keep the ball in the ring for 20 seconds. The wind will push it. No tilt? Drag it with your finger.",lim:70000,bot:[10000,17500],fmt:r=>`${(r/1000).toFixed(1)}s in the ring`,hi:true},
+  toss:{name:"Coconut toss",how:"Throw 3 coconuts. Tap Throw when the target is under the arrow.",lim:60000,bot:[4,22],fmt:r=>`${100-r}% accuracy`}};
+const GTYPES=Object.keys(GAMES);
+function rngOf(seed){let a=seed>>>0||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+/* score: lower is better. balance stores time in the ring, so its score is 20s minus that. */
+function gameScore(type,raw){return GAMES[type].hi?Math.max(0,20000-raw):raw}
+function botGame(type){const [a,b]=GAMES[type].bot;return a+rnd(b-a)}
+
+function playGame(c){if(document.querySelector(".arena"))return;const G=GAMES[c.type],R=rngOf(c.seed);S.mem={busy:1};
+  const o=document.createElement("div");o.className="arena";o.innerHTML=`<div class="ahead"><div><p class="mkick" style="margin:0">${esc(cap(SLOTN[c.slot]))} challenge</p><h2 style="margin:0">${G.name}</h2></div><button class="ghost small" id="aquit">Give up</button></div><p class="status" id="ahow">${G.how}</p><div class="abody" id="abody"></div><p class="atime" id="atime"></p>`;
+  document.body.appendChild(o);const body=o.querySelector("#abody"),tm=o.querySelector("#atime");let done=false,timers=[];
+  const finish=raw=>{if(done)return;done=true;timers.forEach(t=>{clearInterval(t);clearTimeout(t)});cleanup();const ok=raw!=null;
+    o.querySelector("#ahow").textContent=ok?`Done: ${G.fmt(raw)}`:"You gave up.";body.style.opacity=.5;setTimeout(()=>{o.remove();S.mem=null;render()},ok?1600:600);
+    send(ok?{t:"res",id:c.id,v:gameScore(c.type,raw),raw}:{t:"res",id:c.id,giveup:1})};
+  let cleanup=()=>{};o.querySelector("#aquit").onclick=()=>finish(null);
+  const clock=t0=>{const iv=setInterval(()=>{tm.textContent=((Date.now()-t0)/1000).toFixed(1)+"s"},100);timers.push(iv)};
+  if(c.type==="slide"){let b=[1,2,3,4,5,6,7,8,0],prev=-1;const nb=i=>[i-3,i+3,i%3?i-1:-1,i%3<2?i+1:-1].filter(j=>j>=0&&j<9);
+    for(let k=0;k<60||b.join()==="1,2,3,4,5,6,7,8,0";k++){const z=b.indexOf(0);const opts=nb(z).filter(j=>j!==prev);const j=opts[Math.floor(R()*opts.length)];prev=z;[b[z],b[j]]=[b[j],b[z]]}
+    const t0=Date.now();clock(t0);let moves=0;
+    const draw=()=>{body.innerHTML=`<div class="slide">${b.map((v,i)=>`<button data-i="${i}" class="${v?"tile":"hole"}" ${v?"":"disabled"}>${v||""}</button>`).join("")}</div><p class="status" style="text-align:center">${moves} moves</p>`;
+      body.querySelectorAll(".tile").forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.i,z=b.indexOf(0);if(nb(z).includes(i)){[b[z],b[i]]=[b[i],b[z]];moves++;draw();if(b.join()==="1,2,3,4,5,6,7,8,0")finish(Date.now()-t0)}})};draw()}
+  else if(c.type==="hunt"){const nums=Array.from({length:16},(_,i)=>i+1);for(let i=15;i>0;i--){const j=Math.floor(R()*(i+1));[nums[i],nums[j]]=[nums[j],nums[i]]}
+    let next=1,pen=0;const t0=Date.now();clock(t0);
+    body.innerHTML=`<p class="hnext">Find <b id="hn">1</b></p><div class="hunt">${nums.map(n=>`<button data-n="${n}">${n}</button>`).join("")}</div>`;
+    body.querySelectorAll("[data-n]").forEach(btn=>btn.onclick=()=>{const n=+btn.dataset.n;if(n===next){btn.classList.add("got");btn.disabled=true;next++;body.querySelector("#hn").textContent=next;if(next>16)finish(Date.now()-t0+pen)}else{pen+=1000;btn.classList.add("bad");setTimeout(()=>btn.classList.remove("bad"),300)}})}
+  else if(c.type==="clock"){const target=6000+Math.floor(R()*4)*500;let t0=0;
+    body.innerHTML=`<p class="hnext">Target: <b>${(target/1000).toFixed(2)}s</b></p><div class="bigclock" id="bc">0.00</div><button class="tapzone" id="cbtn">Start</button>`;
+    const bc=body.querySelector("#bc"),btn=body.querySelector("#cbtn");
+    btn.onclick=()=>{if(!t0){t0=Date.now();btn.textContent="STOP";const iv=setInterval(()=>{const e=Date.now()-t0;bc.textContent=e<2500?(e/1000).toFixed(2):"?.??";bc.classList.toggle("hidden",e>=2500);if(e>20000)finish(Math.abs(20000-target))},30);timers.push(iv)}else finish(Math.abs(Date.now()-t0-target))}}
+  else if(c.type==="fire"){let n=0,t0=0;body.innerHTML=`<div class="firepit"><span class="torch lit" id="fpt"><canvas class="fire" width="80" height="128"></canvas></span></div><button class="tapzone" id="fbtn">Tap to start</button><p class="hnext" id="fcount">0 of 40</p>`;
+    const btn=body.querySelector("#fbtn"),fc=body.querySelector("#fcount"),fp=body.querySelector("#fpt");fp.style.transform="scale(.6)";
+    btn.addEventListener("pointerdown",e=>{e.preventDefault();if(!t0){t0=Date.now();clock(t0)}n++;fc.textContent=`${n} of 40`;btn.textContent="TAP TAP TAP";fp.style.transform=`scale(${.6+n/40*1.6})`;if(n>=40)finish(Date.now()-t0)})}
+  else if(c.type==="balance"){const W=280,RAD=44;body.innerHTML=`<div class="bal" id="bal" style="width:${W}px;height:${W}px"><div class="ring" style="width:${RAD*2}px;height:${RAD*2}px"></div><div class="ball" id="ball"></div></div><button class="tapzone" id="bbtn" style="min-height:90px">Start</button><p class="status" id="bmode" style="text-align:center"></p>`;
+    const ball=body.querySelector("#ball"),bal=body.querySelector("#bal"),btn=body.querySelector("#bbtn"),bm=body.querySelector("#bmode");
+    let x=0,y=0,vx=0,vy=0,tilt=null,drag=null,inMs=0,last=0,t0=0,wind=R()*6.28;
+    const onTilt=e=>{if(e.gamma==null)return;tilt={x:Math.max(-30,Math.min(30,e.gamma))/30,y:Math.max(-30,Math.min(30,(e.beta||0)-25))/30}};
+    const pt=e=>{const r=bal.getBoundingClientRect();drag={x:e.clientX-r.left-W/2,y:e.clientY-r.top-W/2}};
+    bal.addEventListener("pointerdown",e=>{pt(e);bal.setPointerCapture(e.pointerId)});bal.addEventListener("pointermove",e=>{if(drag)pt(e)});bal.addEventListener("pointerup",()=>{drag=null});
+    cleanup=()=>window.removeEventListener("deviceorientation",onTilt);
+    btn.onclick=async()=>{try{if(typeof DeviceOrientationEvent!=="undefined"&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch{}
+      window.addEventListener("deviceorientation",onTilt);btn.remove();t0=last=Date.now();clock(t0);
+      setTimeout(()=>{bm.textContent=tilt?"Tilt mode":"Drag mode: hold the ball and keep it in the ring"},900);
+      const step=()=>{if(done)return;const now=Date.now(),dt=Math.min(50,now-last);last=now;const k=dt/16;wind+=(R()-.5)*.25;
+        const wx=Math.cos(wind)*.18,wy=Math.sin(wind)*.18;
+        if(drag&&!tilt){vx+=((drag.x-x)*.02+wx)*k;vy+=((drag.y-y)*.02+wy)*k}else if(tilt){vx+=(tilt.x*.55+wx)*k;vy+=(tilt.y*.55+wy)*k}else{vx+=wx*k;vy+=wy*k}
+        vx*=.94;vy*=.94;x+=vx*k;y+=vy*k;const lim=W/2-14;if(Math.hypot(x,y)>lim){const a=Math.atan2(y,x);x=Math.cos(a)*lim;y=Math.sin(a)*lim;vx*=-.3;vy*=-.3}
+        const inside=Math.hypot(x,y)<RAD-10;if(inside)inMs+=dt;ball.style.transform=`translate(${x}px,${y}px)`;ball.classList.toggle("in",inside);
+        if(now-t0>=20000)finish(Math.round(inMs));else requestAnimationFrame(step)};requestAnimationFrame(step)}}
+  else if(c.type==="toss"){let throws=0,miss=0,t0=Date.now(),busy=false;const spd=.0016+R()*.0012,ph=R()*6.28;
+    body.innerHTML=`<div class="toss"><div class="arrow">▼</div><div class="target" id="tg"></div></div><button class="tapzone" id="tbtn" style="min-height:110px">Throw</button><p class="hnext" id="tres">Throw 1 of 3</p>`;
+    const tg=body.querySelector("#tg"),tr=body.querySelector("#tres"),btn=body.querySelector("#tbtn");
+    const pos=()=>Math.sin((Date.now()-t0)*spd*(1+throws*.35)+ph);const anim=()=>{if(done)return;tg.style.transform=`translateX(${pos()*120}px)`;requestAnimationFrame(anim)};anim();
+    btn.onclick=()=>{if(busy)return;busy=true;const m=Math.round(Math.abs(pos())*100);miss+=m;throws++;tr.textContent=m<8?`Bullseye! (${100-m}%)`:`${100-m}% on target`;tg.classList.add("hit");
+      setTimeout(()=>{tg.classList.remove("hit");busy=false;if(throws>=3)finish(Math.round(miss/3));else tr.textContent=`Throw ${throws+1} of 3`},700)}}
+}
+
+Object.assign(LIM,Object.fromEntries(GTYPES.map(k=>[k,GAMES[k].lim])));Object.assign(CHN,Object.fromEntries(GTYPES.map(k=>[k,GAMES[k].name])));
 const SLOTN={R:"reward",I:"immunity",B:"bonus"},cap=w=>w[0].toUpperCase()+w.slice(1);
 function tick(){const tr=H.trib;if(tr?.stage==="revote"&&bot()&&!tr.tied.includes(BOT)&&!tr.v2[BOT]&&Date.now()>=(tr.botDue2||0))botRevote(tr);if(tr?.stage==="revote"&&H.pl.filter(p=>!tr.tied.includes(p.id)).every(p=>tr.v2[p.id]))readVotes();const c=H.ch;if(c&&!c.done){botChallenge(c);if(!c.done&&Date.now()-c.at>LIM[c.type])endCh()}
   const t=H.trib;
@@ -625,6 +711,7 @@ function render(){
       if(mine)live=`<div class="panel"><p class="disp" style="font-size:20px">${t}</p><p>You're in. Waiting for ${g.pl.filter(p=>c.res[p.id]==null).map(p=>esc(p.n)).join(", ")}…</p></div>`;
       else if(c.type==="tap"){const seen=S.seen[c.id]||(S.seen[c.id]=Date.now());live=`<div class="panel hot"><p class="disp" style="font-size:20px">${t}</p><p>Tap the moment it says TAP. Too early and you're out.</p><button class="tapzone" id="tapz" data-go="${seen+c.d}">Wait for it…</button></div>`}
       else if(c.type==="puz"){S.seen[c.id]=S.seen[c.id]||Date.now();live=`<div class="panel hot"><p class="disp" style="font-size:20px">${t}</p><p>Unscramble the castaway.</p><div class="big">${esc(c.scr)}</div><div class="row" style="flex-wrap:nowrap"><input id="puz" autocomplete="off" placeholder="Name"><button class="ghost" id="puzgo" style="color:#2a1205;box-shadow:inset 0 0 0 2px #2a1205">Go</button></div><p class="status" id="puzmsg"></p></div>`}
+      else if(GAMES[c.type])live=`<div class="panel hot"><p class="disp" style="font-size:20px">${t}</p><p>${esc(GAMES[c.type].how)}</p><button id="gstart" style="width:100%">Start</button></div>`;
       else if(c.type==="mem")live=`<div class="panel" style="border:3px solid var(--torch)"><p class="disp" style="font-size:20px">${t}</p><p id="memmsg">Watch the colors flash, then tap them back in order. Each round adds one.</p><div class="pads">${PADS.map((x,i)=>`<button class="pad" data-pad="${i}" style="background:${x[0]}" aria-label="${x[1]}" disabled></button>`).join("")}</div><button id="memgo" style="margin-top:12px;width:100%">I'm ready</button></div>`}
     else if(c&&c.done){const w=g.pl.find(p=>p.id===c.win);live=`<div class="panel winrow">${w?avatar(w,g,"md"):""}<p style="margin:0">${w?`<b>${esc(w.n)}</b> won the ${SLOTN[c.slot]} challenge.`:`Nobody won the ${SLOTN[c.slot]} challenge.`}${c.slot==="I"&&w&&g.tv?" They're safe at our tribal.":""}</p></div>`}
     const cast=g.ep===13?CAST.filter(n=>!outBefore(13).includes(n)):CAST.filter(n=>!outBefore(g.ep).includes(n));
@@ -721,6 +808,7 @@ function bind(g,me){
   const pz=$("#puzgo");if(pz){const sub=()=>{const v=$("#puz").value.trim();if(v.toLowerCase().replace(/\s/g,"")!==c.ans.toLowerCase()){$("#puzmsg").textContent="Not it. Try again.";return}send({t:"res",id:c.id,ms:Date.now()-S.seen[c.id],ans:v})};pz.onclick=sub;$("#puz").onkeydown=e=>{if(e.key==="Enter")sub()}}
   /* memory */
   const mg=$("#memgo");if(mg){mg.onclick=()=>playMem(c)}
+  on("gstart",()=>{if(S.G?.ch&&GAMES[S.G.ch.type])playGame(S.G.ch)});
 }
 async function playMem(c){const pads=[...app.querySelectorAll(".pad")],msg=$("#memmsg"),btn=$("#memgo");btn.hidden=true;S.mem={busy:1};const t0=Date.now();const W=ms=>new Promise(r=>setTimeout(r,ms));
   let round=0;
