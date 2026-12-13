@@ -69,6 +69,7 @@ label{font-weight:600;color:var(--brass2);font-size:15px}
 .ahead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.ahead .mkick{font-size:18px}
 .abody{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:10px 0}
 .atime{text-align:center;font-family:var(--disp);font-size:28px;color:var(--torch2);margin:0}
+.slide,.hunt,.pads,.toss,.tapzone{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .slide{display:grid;grid-template-columns:repeat(3,86px);gap:6px}.slide button{width:86px;height:86px;min-height:0;padding:0;font-family:var(--disp);font-size:34px;border-radius:12px}
 .slide .hole{background:rgba(0,0,0,.35);box-shadow:inset 0 2px 8px rgba(0,0,0,.6)}
 .hunt{display:grid;grid-template-columns:repeat(4,72px);gap:8px}.hunt button{width:72px;height:72px;min-height:0;padding:0;font-family:var(--disp);font-size:28px;background:var(--parch);color:var(--char);box-shadow:0 3px 0 #8a6a3a}
@@ -412,6 +413,7 @@ function rngOf(seed){let a=seed>>>0||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Ma
 function gameScore(type,raw){return GAMES[type].hi?Math.max(0,20000-raw):raw}
 function botGame(type){const [a,b]=GAMES[type].bot;return a+rnd(b-a)}
 
+function onTap(el,fn){el.addEventListener("pointerdown",e=>{if(el.disabled)return;e.preventDefault();try{navigator.vibrate?.(8)}catch{}fn(e)})}
 function playGame(c){if(document.querySelector(".arena"))return;const G=GAMES[c.type],R=rngOf(c.seed);S.mem={busy:1};
   const o=document.createElement("div");o.className="arena";o.innerHTML=`<div class="ahead"><div><p class="mkick" style="margin:0">${esc(cap(SLOTN[c.slot]))} challenge</p><h2 style="margin:0">${G.name}</h2></div><button class="ghost small" id="aquit">Give up</button></div><p class="status" id="ahow">${G.how}</p><div class="abody" id="abody"></div><p class="atime" id="atime"></p>`;
   document.body.appendChild(o);const body=o.querySelector("#abody"),tm=o.querySelector("#atime");let done=false,timers=[];
@@ -424,15 +426,15 @@ function playGame(c){if(document.querySelector(".arena"))return;const G=GAMES[c.
     for(let k=0;k<60||b.join()==="1,2,3,4,5,6,7,8,0";k++){const z=b.indexOf(0);const opts=nb(z).filter(j=>j!==prev);const j=opts[Math.floor(R()*opts.length)];prev=z;[b[z],b[j]]=[b[j],b[z]]}
     const t0=Date.now();clock(t0);let moves=0;
     const draw=()=>{body.innerHTML=`<div class="slide">${b.map((v,i)=>`<button data-i="${i}" class="${v?"tile":"hole"}" ${v?"":"disabled"}>${v||""}</button>`).join("")}</div><p class="status" style="text-align:center">${moves} moves</p>`;
-      body.querySelectorAll(".tile").forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.i,z=b.indexOf(0);if(nb(z).includes(i)){[b[z],b[i]]=[b[i],b[z]];moves++;draw();if(b.join()==="1,2,3,4,5,6,7,8,0")finish(Date.now()-t0)}})};draw()}
+      body.querySelectorAll(".tile").forEach(btn=>onTap(btn,()=>{const i=+btn.dataset.i,z=b.indexOf(0);if(nb(z).includes(i)){[b[z],b[i]]=[b[i],b[z]];moves++;draw();if(b.join()==="1,2,3,4,5,6,7,8,0")finish(Date.now()-t0)}}))};draw()}
   else if(c.type==="hunt"){const nums=Array.from({length:16},(_,i)=>i+1);for(let i=15;i>0;i--){const j=Math.floor(R()*(i+1));[nums[i],nums[j]]=[nums[j],nums[i]]}
     let next=1,pen=0;const t0=Date.now();clock(t0);
     body.innerHTML=`<p class="hnext">Find <b id="hn">1</b></p><div class="hunt">${nums.map(n=>`<button data-n="${n}">${n}</button>`).join("")}</div>`;
-    body.querySelectorAll("[data-n]").forEach(btn=>btn.onclick=()=>{const n=+btn.dataset.n;if(n===next){btn.classList.add("got");btn.disabled=true;next++;body.querySelector("#hn").textContent=next;if(next>16)finish(Date.now()-t0+pen)}else{pen+=1000;btn.classList.add("bad");setTimeout(()=>btn.classList.remove("bad"),300)}})}
+    body.querySelectorAll("[data-n]").forEach(btn=>onTap(btn,()=>{const n=+btn.dataset.n;if(n===next){btn.classList.add("got");btn.disabled=true;next++;body.querySelector("#hn").textContent=next;if(next>16)finish(Date.now()-t0+pen)}else if(n>next){pen+=1000;btn.classList.add("bad");setTimeout(()=>btn.classList.remove("bad"),300)}}))}
   else if(c.type==="clock"){const target=6000+Math.floor(R()*4)*500;let t0=0;
     body.innerHTML=`<p class="hnext">Target: <b>${(target/1000).toFixed(2)}s</b></p><div class="bigclock" id="bc">0.00</div><button class="tapzone" id="cbtn">Start</button>`;
     const bc=body.querySelector("#bc"),btn=body.querySelector("#cbtn");
-    btn.onclick=()=>{if(!t0){t0=Date.now();btn.textContent="STOP";const iv=setInterval(()=>{const e=Date.now()-t0;bc.textContent=e<2500?(e/1000).toFixed(2):"?.??";bc.classList.toggle("hidden",e>=2500);if(e>20000)finish(Math.abs(20000-target))},30);timers.push(iv)}else finish(Math.abs(Date.now()-t0-target))}}
+    onTap(btn,()=>{if(!t0){t0=Date.now();btn.textContent="STOP";const iv=setInterval(()=>{const e=Date.now()-t0;bc.textContent=e<2500?(e/1000).toFixed(2):"?.??";bc.classList.toggle("hidden",e>=2500);if(e>20000)finish(Math.abs(20000-target))},30);timers.push(iv)}else finish(Math.abs(Date.now()-t0-target))})}
   else if(c.type==="fire"){let n=0,t0=0;body.innerHTML=`<div class="firepit"><span class="torch lit" id="fpt"><canvas class="fire" width="80" height="128"></canvas></span></div><button class="tapzone" id="fbtn">Tap to start</button><p class="hnext" id="fcount">0 of 40</p>`;
     const btn=body.querySelector("#fbtn"),fc=body.querySelector("#fcount"),fp=body.querySelector("#fpt");fp.style.transform="scale(.6)";
     btn.addEventListener("pointerdown",e=>{e.preventDefault();if(!t0){t0=Date.now();clock(t0)}n++;fc.textContent=`${n} of 40`;btn.textContent="TAP TAP TAP";fp.style.transform=`scale(${.6+n/40*1.6})`;if(n>=40)finish(Date.now()-t0)})}
@@ -456,8 +458,8 @@ function playGame(c){if(document.querySelector(".arena"))return;const G=GAMES[c.
     body.innerHTML=`<div class="toss"><div class="arrow">▼</div><div class="target" id="tg"></div></div><button class="tapzone" id="tbtn" style="min-height:110px">Throw</button><p class="hnext" id="tres">Throw 1 of 3</p>`;
     const tg=body.querySelector("#tg"),tr=body.querySelector("#tres"),btn=body.querySelector("#tbtn");
     const pos=()=>Math.sin((Date.now()-t0)*spd*(1+throws*.35)+ph);const anim=()=>{if(done)return;tg.style.transform=`translateX(${pos()*120}px)`;requestAnimationFrame(anim)};anim();
-    btn.onclick=()=>{if(busy)return;busy=true;const m=Math.round(Math.abs(pos())*100);miss+=m;throws++;tr.textContent=m<8?`Bullseye! (${100-m}%)`:`${100-m}% on target`;tg.classList.add("hit");
-      setTimeout(()=>{tg.classList.remove("hit");busy=false;if(throws>=3)finish(Math.round(miss/3));else tr.textContent=`Throw ${throws+1} of 3`},700)}}
+    onTap(btn,()=>{if(busy)return;busy=true;const m=Math.round(Math.abs(pos())*100);miss+=m;throws++;tr.textContent=m<8?`Bullseye! (${100-m}%)`:`${100-m}% on target`;tg.classList.add("hit");
+      setTimeout(()=>{tg.classList.remove("hit");busy=false;if(throws>=3)finish(Math.round(miss/3));else tr.textContent=`Throw ${throws+1} of 3`},700)})}
 }
 
 Object.assign(LIM,Object.fromEntries(GTYPES.map(k=>[k,GAMES[k].lim])));Object.assign(CHN,Object.fromEntries(GTYPES.map(k=>[k,GAMES[k].name])));
@@ -815,7 +817,7 @@ async function playMem(c){const pads=[...app.querySelectorAll(".pad")],msg=$("#m
   for(let n=1;n<=c.seq.length;n++){msg.textContent=`Round ${n}: watch`;pads.forEach(p=>p.disabled=true);await W(600);
     for(let i=0;i<n;i++){const p=pads[c.seq[i]];p.classList.add("lit");await W(420);p.classList.remove("lit");await W(160)}
     msg.textContent=`Round ${n}: your turn`;pads.forEach(p=>p.disabled=false);
-    const ok=await new Promise(res=>{let i=0;pads.forEach((p,k)=>p.onclick=()=>{p.classList.add("lit");setTimeout(()=>p.classList.remove("lit"),150);if(k!==c.seq[i]){res(false);return}i++;if(i===n)res(true)})});
+    const ok=await new Promise(res=>{let i=0;pads.forEach((p,k)=>p.onpointerdown=e=>{if(p.disabled)return;e.preventDefault();p.classList.add("lit");setTimeout(()=>p.classList.remove("lit"),150);if(k!==c.seq[i]){res(false);return}i++;if(i===n)res(true)})});
     if(!ok)break;round=n}
   pads.forEach(p=>p.disabled=true);msg.textContent=round===c.seq.length?"Perfect run!":`You got ${round} in a row.`;S.mem=null;send({t:"res",id:c.id,r:round,ms:Date.now()-t0});render()}
 
