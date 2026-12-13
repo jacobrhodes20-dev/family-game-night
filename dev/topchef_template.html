@@ -237,6 +237,29 @@ button.ghost,.btnlike.ghost{background:linear-gradient(180deg,rgba(255,255,255,.
 .vote{position:relative}
 .verdict{color:var(--torch2);text-shadow:0 0 18px rgba(240,165,107,.35)}
 .mpick.on{background:rgba(240,165,107,.14)}.mpick.on .avi{box-shadow:0 0 0 2px var(--bg2),0 0 0 4px var(--torch2)}
+/* challenge results */
+.rank{display:grid;gap:6px}.rrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 12px 6px 6px;border-radius:12px;background:rgba(255,255,255,.04)}
+.rrow.top{box-shadow:inset 0 0 0 1.5px var(--torch2)}.rrow.bot{box-shadow:inset 0 0 0 1.5px var(--bad)}.rrow .rn{font-weight:700}.rrow .rt{color:var(--mute);font-size:14px}.rrow.bot .rt{color:#ff9a86}
+.rrow b{font-family:var(--disp);font-size:22px;font-weight:400;color:var(--torch2);min-width:1.2em;text-align:right}
+/* new mini-games */
+.basket,.pick{display:grid;grid-template-columns:repeat(3,minmax(0,96px));gap:10px}
+.ing,.pick button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:14px;font:600 13px Barlow,sans-serif;color:var(--ink);background:#24272b;box-shadow:inset 0 0 0 1px var(--line);min-height:0}
+.ing i,.pick i,.dishes i{font-style:normal;font-size:34px;line-height:1.1}.pick .got{box-shadow:inset 0 0 0 2px var(--good);opacity:.75}.pick .bad{box-shadow:inset 0 0 0 2px var(--bad);opacity:.5}
+.pots{display:grid;grid-template-columns:repeat(2,128px);gap:16px;touch-action:none}
+.pot{position:relative;width:128px;height:104px;min-height:0;padding:0;border-radius:12px 12px 44px 44px;background:linear-gradient(180deg,#dfe3e6,#8d969f);box-shadow:inset 0 -10px 16px rgba(0,0,0,.3),0 4px 0 #3a3f45}
+.pot .lid{position:absolute;left:12px;right:12px;top:8px;height:24px;border-radius:50%;background:radial-gradient(#5f666d,#2a2e33)}
+.pot.boil{animation:wobble .16s infinite alternate;box-shadow:0 0 0 4px var(--torch2),0 0 28px rgba(240,165,107,.8),inset 0 -10px 16px rgba(0,0,0,.3)}.pot.boil .lid{background:radial-gradient(circle at 40% 50%,#fff 0 5px,transparent 6px),radial-gradient(circle at 65% 45%,#fff 0 4px,transparent 5px),radial-gradient(#cfe3ff,#6f8fb8)}
+.pot.over{box-shadow:0 0 0 4px var(--bad)}.pot.miss{opacity:.6}
+@keyframes wobble{to{transform:translateY(-3px) rotate(1.2deg)}}
+.ticket{background:linear-gradient(180deg,#fdfcf8,#efece4);color:#15171a;border-radius:4px;padding:12px 22px 14px;min-width:240px;text-align:center;box-shadow:0 10px 20px rgba(0,0,0,.5);transform:rotate(-1deg)}
+.ticket small{display:block;font:600 12px Barlow,sans-serif;color:#6f757c}.ticket b{display:block;font:34px/1.2 var(--hand);font-weight:400}
+.tbar{height:5px;margin-top:8px;border-radius:3px;background:var(--torch);transform-origin:left;animation:tick 3s linear forwards}@keyframes tick{to{transform:scaleX(0)}}
+.dishes{display:grid;grid-template-columns:repeat(2,124px);gap:12px;touch-action:none}.dishes button{height:100px;min-height:0;padding:0;background:#24272b;box-shadow:inset 0 0 0 1px var(--line)}.dishes i{font-size:54px}.dishes .bad{background:#5a2620}
+.board{position:relative;width:300px;height:120px;border-radius:12px;background:repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 2px,transparent 2px 9px),linear-gradient(180deg,#b78656,#7e5733);box-shadow:inset 0 0 0 3px #5c3d22,0 10px 20px rgba(0,0,0,.45)}
+.veg{position:absolute;left:14px;right:30px;top:42px;height:38px;border-radius:20px 8px 8px 20px;background:linear-gradient(180deg,#ffa54f,#e0691a)}
+.veg::after{content:"";position:absolute;right:-18px;top:4px;width:22px;height:30px;border-radius:0 60% 60% 0;background:#4f9a3a}
+.cut{position:absolute;top:-8px;bottom:-8px;width:3px;margin-left:-1.5px;background:#2a1a0e}
+.knife{position:absolute;top:-30px;bottom:-30px;left:0;width:4px;margin-left:-2px;border-radius:2px;background:linear-gradient(#f4f6f8,#9aa1a8);box-shadow:0 0 10px rgba(255,255,255,.7);pointer-events:none}
 /* the gas burner: a cast-iron grate with a copper ring; the canvas flame sits on top */
 .torch{width:44px;height:42px}
 .torch::before{left:2px;bottom:0;width:40px;height:11px;border-radius:50%;background:radial-gradient(ellipse at 50% 35%,#5c636b,#1d2024 72%);box-shadow:0 1px 0 rgba(255,255,255,.08)}
@@ -274,11 +297,12 @@ const backIn=e=>keys().eps?.[e]?.back||[];
 /* who is out when episode ep starts, as the family has seen it so far. A return during ep only counts in scoring, so the list never spoils it. */
 const outBefore=ep=>{const o=new Set();for(let e=1;e<ep;e++){backIn(e).forEach(n=>o.delete(n));outIn(e).forEach(n=>o.add(n))}return [...o]};
 const survPts=e=>e<=5?1:e<=10?2:3;
-const WIN=25,FIN=10,RWAR=5,QF=2,EW=3,CH=2,PRED=3,SNUFF=5;
+const WIN=25,FIN=10,RWAR=5,QF=2,EW=3,CH=2,PRED=3,QPRED=2,SNUFF=5;
+const DRAFT=2; /* episode 1 is meet-the-chefs night: everyone drafts after it, and chefs score from episode 2 */
 const EPS=Array.from({length:FINALE},(_,i)=>i+1);
 const PADS=[["#c8402f","Tomato"],["#d9a514","Lemon"],["#3f8a45","Basil"],["#6b3f8f","Eggplant"]];
 const CHN={tap:"Order up!",mem:"Recipe order",puz:"Unscramble"};
-function pickPts(pk,e){const res={pts:0,lines:[]};if(e>=FINALE||!pk.length||!sealed(e))return res;const K=keys().eps[e],gone=outBefore(e).filter(x=>!backIn(e).includes(x)),alive=pk.filter(x=>!gone.includes(x)),out=outIn(e);
+function pickPts(pk,e){const res={pts:0,lines:[]};if(e<DRAFT||e>=FINALE||!pk.length||!sealed(e))return res;const K=keys().eps[e],gone=outBefore(e).filter(x=>!backIn(e).includes(x)),alive=pk.filter(x=>!gone.includes(x)),out=outIn(e);
   const back=alive.filter(x=>backIn(e).includes(x));if(back.length)res.lines.push(`${back.join(", ")} came back from Last Chance Kitchen`);
   const surv=alive.filter(x=>!out.includes(x));if(surv.length){res.pts+=surv.length*survPts(e);res.lines.push(`${surv.join(", ")} stayed in: +${survPts(e)} each`)}
   const lost=alive.filter(x=>out.includes(x));if(lost.length)res.lines.push(`${lost.join(", ")} packed their knives`);
@@ -289,13 +313,13 @@ function pickPts(pk,e){const res={pts:0,lines:[]};if(e>=FINALE||!pk.length||!sea
 
 const RULES=`<div class="rules">
 <h3>Winning</h3><p>Most points at the end of the season wins.</p>
-<h3>1. Your chefs</h3><ol><li>Draft up to 4 chefs before your first episode. They lock when that episode starts.</li><li>Each of your chefs still in after an episode: +1 for episodes 1 to 5, +2 for 6 to 10, +3 after that.</li><li>Bonuses: +${QF} for each Quickfire win, +${EW} for each Elimination challenge win, +${RWAR} each for making it to Restaurant Wars, +${FIN} for each finalist, +${WIN} for the winner.</li><li>If one of your chefs comes back from Last Chance Kitchen, they count as in again.</li></ol>
-<h3>2. Home challenges</h3><ol><li>When the show's Quickfire starts, the game starter taps <b>Quickfire</b>. When the Elimination challenge starts, they tap <b>Elimination challenge</b>.</li><li>Everyone gets the identical mini-game. Best score wins +${CH}.</li><li>Whoever wins the home Elimination challenge is safe at our judges' table.</li></ol>
-<h3>3. Who packs their knives?</h3><ol><li>Any time before the show's judges' table, pick the chef you think goes home. You can change your mind until the game starter taps <b>Judges' table</b>, which locks everyone's pick.</li><li>Right: +${PRED}. If two chefs go home, either name counts. At the finale, predict the winner instead.</li></ol>
+<h3>1. Your chefs</h3><ol><li>Episode 1 is meet-the-chefs night: no draft yet. After it, everyone drafts up to 4 chefs. They lock when episode 2 starts and score from episode 2 on.</li><li>Each of your chefs still in after an episode: +1 up to episode 5, +2 for 6 to 10, +3 after that.</li><li>Bonuses: +${QF} for each Quickfire win, +${EW} for each Elimination challenge win, +${RWAR} each for making it to Restaurant Wars, +${FIN} for each finalist, +${WIN} for the winner.</li><li>If one of your chefs comes back from Last Chance Kitchen, they count as in again.</li></ol>
+<h3>2. Home challenges</h3><ol><li>When the show's Quickfire starts, the game starter taps <b>Quickfire</b>. Everyone plays the same mini-game and gets ranked. The winner gets +${CH} and the <b>advantage</b>: they start the Elimination challenge one place ahead.</li><li>When the show's Elimination challenge starts, they tap <b>Elimination challenge</b>. It has two courses: two mini-games back to back. Your places in both are added together, and the lowest total wins.</li><li>The Elimination winner gets +${CH} and is safe. The two lowest are <b>on the bottom</b>.</li></ol>
+<h3>3. Your calls</h3><ol><li><b>Who wins the Quickfire?</b> From episode 2, make this call before the episode. It locks when the Quickfire starts. Right: +${QPRED}.</li><li><b>Who packs their knives?</b> Any time before the show's judges' table. It locks when the game starter taps <b>Judges' table</b>. Right: +${PRED}. If two chefs go home, either name counts. At the finale, predict the winner instead.</li></ol>
 <h3>Your avatar</h3><ol><li>Tap your picture at the top left to change it. Take a selfie or choose a photo and it turns into a cartoon on your phone. The photo itself never leaves your phone, only the small cartoon.</li><li>Or pick one of 20 kitchen characters. Until you choose, you get one picked from your name.</li></ol>
-<h3>Challenge games</h3><ol><li>Nine games take turns, so you see each one before any repeats: Order up!, Recipe order, Unscramble, Plate the dish, Mise en place, Perfect sear, Light the burner, Carry the tray and Flip the pancake.</li><li>Everyone gets the exact same puzzle or layout. Best score wins +${CH}. Tap Start when you're ready.</li></ol>
+<h3>Challenge games</h3><ol><li>Nine games take turns, so you see each one before any repeats: Order up!, Unscramble, Mystery basket, Pots on the stove, Ticket rush, Chop it, Perfect sear, Carry the tray and Flip the pancake.</li><li>Everyone gets the exact same puzzle or layout. Tap Start when you're ready.</li></ol>
 <h3>Twists</h3><ol><li>Every episode has a <b>Twists</b> menu under the moment buttons. It's always there, so it never gives anything away.</li><li><b>Double elimination:</b> everyone makes a second pick for who goes home. Each correct call is +${PRED}.</li><li><b>Last Chance Kitchen return:</b> tap it when a chef comes back. Eliminated chefs join tonight's prediction list.</li><li><b>No elimination tonight:</b> locks predictions without a judges' table.</li><li><b>Bonus challenge:</b> an extra home challenge. Win it: +${CH}.</li><li><b>No Quickfire tonight:</b> skips the Quickfire.</li></ol>
-<h3>Our judges' table (optional)</h3><ol><li>Turn it on in Options to add a vote among the players after the show's judges' table. The home Elimination challenge winner is safe. Most votes loses ${SNUFF} points.</li><li>Ties go to a revote where the tied players don't vote and everyone else can only vote for them. If it's still tied, a coin toss between the tied players decides who loses the points.</li></ol>
+<h3>Our judges' table (optional)</h3><ol><li>Turn it on in Options to add a family vote after the show's judges' table. Everyone votes, but only for a player on the bottom (you can't vote for yourself). Most votes loses ${SNUFF} points.</li><li>Ties go to a revote where the tied players don't vote and everyone else can only vote for them. If it's still tied, a coin toss between the tied players decides who loses the points.</li></ol>
 <h3>Claude, the computer player (optional)</h3><ol><li>Turn on <b>Claude plays</b> in Options to add a computer player. It drafts 4 chefs at random and scores like everyone else.</li><li>It enters every challenge with a believable result, so it can win, including the Elimination challenge.</li><li>It never sees the sealed results.</li><li>When Claude hosts is available, Claude is a real player: you can <b>chat with it privately</b>, make deals and ask for its vote. It keeps a private notebook from week to week, makes its own prediction and decides its own votes.</li></ol>
 <h3>Claude, your host (optional)</h3><ol><li>Turn on <b>Claude hosts</b> in Options and Claude comments as the night goes: the opening, each challenge, judges' table, our vote and the recap. Turn on <b>Read aloud on this phone</b> to hear it.</li><li>The host only sees your names, scores and what happens in your game. It never sees the show's results, so it can't spoil anything.</li></ol>
 <h3>The reveal</h3><p>After the episode, the game starter taps <b>Reveal</b>. Your chefs and predictions are checked against the sealed results, and the standings update.</p></div>`;
@@ -385,6 +409,9 @@ const fin=()=>H.ep===FINALE;
 const alive=()=>CAST.filter(n=>!outBefore(H.ep).includes(n));
 /* chefs you can predict tonight: after a Last Chance Kitchen return, eliminated chefs are in the list too */
 const predList=()=>fin()||!H.lck?alive():CAST.slice();
+/* the Quickfire call: from episode 2, open until the Quickfire (or Elimination) starts */
+const qpOpenG=g=>g.ep>=DRAFT&&g.ep<FINALE&&!g.done?.R&&!g.done?.I;
+const qpOpen=()=>qpOpenG(H);
 /* ---------- computer player ("Claude") ---------- */
 const BOT="bot",bot=()=>pl(BOT),pick1=a=>a[rnd(a.length)];
 const QUIP={vote:["Nothing personal. Somebody has to clean the walk-in.","The leader's plate is getting a little too pretty.","I was told there would be snacks at judges' table."],won:["Seasoned to perfection. Mostly.","I'd like to thank my circuits and my cast iron.","Beginner's luck. Every single service."],out:["Packing my knives. All zero of them.","I'll be in Last Chance Kitchen. Remember that.","Fine. I'll go wash dishes."]};
@@ -398,7 +425,7 @@ function botChallenge(c){const b=bot();if(!b||c.res[BOT]!=null)return;
   else if(GAMES[c.type]){const raw=c.botRaw??botGame(c.type);c.res[BOT]=gameScore(c.type,raw);c.raw[BOT]=raw}
   else{const ms=c.botAt-c.at;c.res[BOT]=ms;c.raw[BOT]=ms}
   if(H.pl.every(x=>c.res[x.id]!=null))endCh();pub()}
-function botVote(t){const b=bot();if(!b)return;const el=H.pl.filter(x=>x.id!==BOT&&x.id!==H.imm);if(!el.length)return;
+function botVote(t){const b=bot();if(!b)return;const el=candsOf(H).filter(x=>x.id!==BOT);if(!el.length)return;
   const tot=p=>(H.sea[p.id]?.t||0)+p.ep;const mx=Math.max(...el.map(tot));t.v[BOT]=pick1(el.filter(p=>tot(p)===mx)).id;log(`${bot()?.n||"Claude"}: "${pick1(QUIP.vote)}"`)}
 const OWNER_ONLY=["moment","twist","reveal","nextep","finres"];
 function act(p,a){const ph=H.ph;
@@ -406,20 +433,21 @@ function act(p,a){const ph=H.ph;
   if(a.t==="moment"&&ph==="game"&&!H.done[a.m]){moment(a.m,p)}
   else if(a.t==="pred"&&ph==="game"&&!H.done.T&&(fin()?CAST.includes(a.c):predList().includes(a.c)))p.pred=a.c;
   else if(a.t==="whisper"&&ph==="game"&&!H.trib){H.pitch=H.pitch||{};const x=String(a.x||"").trim().slice(0,160);if(x)H.pitch[p.id]=x;else delete H.pitch[p.id]}
-  else if(a.t==="lock"&&H.ph!=="lobby"&&!p.lk&&p.pk.length){p.lk=1;let b=0;for(let e=1;e<H.ep;e++)b+=pickPts(p.pk,e).pts;seaOf(p).t+=b;seaOf(p).n=p.n;log(`${p.n} joined late and locked their picks${b?`: +${b} for earlier episodes`:""}`)}
+  else if(a.t==="lock"&&H.ph!=="lobby"&&H.ep>=DRAFT&&!p.lk&&p.pk.length){p.lk=1;let b=0;for(let e=1;e<H.ep;e++)b+=pickPts(p.pk,e).pts;seaOf(p).t+=b;seaOf(p).n=p.n;log(`${p.n} joined late and locked their picks${b?`: +${b} for earlier episodes`:""}`)}
   else if(a.t==="addpk"&&p.lk&&CAST.includes(a.c)&&!p.pk.includes(a.c)&&p.pk.length<4){p.pk.push(a.c);const upto=H.ph==="rev"?H.ep:H.ep-1;let b=0;for(let e=1;e<=upto;e++)b+=pickPts([a.c],e).pts;seaOf(p).t+=b;seaOf(p).n=p.n;log(`${p.n} added ${a.c} to their picks${b?`: +${b} for earlier episodes`:""}`)}
   else if(a.t==="dm"&&H.pl.some(x=>x.bot)){const x=String(a.x||"").replace(/\s+/g," ").trim().slice(0,240);if(x){H.dm=H.dm||{};const th=(H.dm[p.id]=H.dm[p.id]||[]);th.push({f:"p",t:x,at:Date.now(),ep:H.ep});if(th.length>40)th.splice(0,th.length-40);aiBot("chat")}}
   else if(a.t==="pred2"&&ph==="game"&&H.tw2&&!H.done.T&&predList().includes(a.c))p.pred2=a.c;
+  else if(a.t==="qp"&&ph==="game"&&qpOpen()&&alive().includes(a.c))p.qp=a.c;
   else if(a.t==="twist"&&ph==="game")twist(a.k,p);
   else if(a.t==="res"&&H.ch&&a.id===H.ch.id&&H.ch.res[p.id]==null){const c=H.ch;let v=1e12;
     if(c.type==="tap")v=a.early?1e12:Math.max(0,a.ms|0);
     else if(c.type==="puz")v=String(a.ans||"").toLowerCase().replace(/\s/g,"")===c.ans.toLowerCase()?Math.max(0,a.ms|0):1e12;
     else if(c.type==="mem")v=(100-Math.max(0,Math.min(c.seq.length,a.r|0)))*1e7+Math.max(0,a.ms|0);
     let raw=c.type==="mem"?(a.r|0):(a.ms|0);
-    if(GAMES[c.type]){raw=a.giveup?0:Math.max(0,Math.min(GAMES[c.type].hi?20000:600000,a.raw|0));v=a.giveup?1e12:gameScore(c.type,raw)}
+    if(GAMES[c.type]){raw=a.giveup?0:Math.max(0,Math.min(GAMES[c.type].hi||600000,a.raw|0));v=a.giveup?1e12:gameScore(c.type,raw)}
     c.res[p.id]=v;c.raw[p.id]=raw;if(H.pl.every(x=>c.res[x.id]!=null))endCh()}
   else if(a.t==="tvote"&&H.trib?.stage==="revote"){const t=H.trib;if(!t.tied.includes(p.id)&&t.tied.includes(a.tg)){t.v2[p.id]=a.tg;if(H.pl.filter(x=>!t.tied.includes(x.id)).every(x=>t.v2[x.id]))readVotes()}}
-  else if(a.t==="tvote"&&H.trib?.stage==="vote"){const t=H.trib;if(p.id!==H.imm||true){const el=H.pl.filter(x=>x.id!==p.id&&x.id!==H.imm);if(el.some(x=>x.id===a.tg)){t.v[p.id]=a.tg;if(H.pl.every(x=>t.v[x.id]||!H.pl.some(y=>y.id!==x.id&&y.id!==H.imm)))readVotes()}}}
+  else if(a.t==="tvote"&&H.trib?.stage==="vote"){const t=H.trib;if(p.id!==H.imm||true){const el=candsOf(H).filter(x=>x.id!==p.id);if(el.some(x=>x.id===a.tg)){t.v[p.id]=a.tg;if(allVoted(H))readVotes()}}}
   else if(a.t==="reveal"&&ph==="game"&&H.done.T&&(fin()||sealed(H.ep))&&(!H.tw2||H.done.T2)&&(!H.tv||H.trib?.stage==="done")){if(fin())H.ph="fin";else{reveal();aiBot("reach",{at:"reveal"})}}
   else if(a.t==="finres"&&ph==="fin"&&CAST.includes(a.win)){H.fres={win:a.win,f:(a.f||[]).filter(x=>CAST.includes(x)&&x!==a.win)};reveal()}
   else if(a.t==="lobby"&&(!["tv","bot","rm"].includes(a.k)||p.id===H.owner))lobbyDo(a.k,a.v);
@@ -433,70 +461,108 @@ function lobbyDo(k,v){if(H.ph!=="lobby"&&!(k==="tv"&&H.ph==="game"&&!H.done.V&&!
 function twist(k,p){
   if(k==="t2"&&!H.tw2&&!fin()&&!H.done.T){H.tw2=1;log(`${p.n} marked a double elimination. Everyone gets a second pick.`);const b=bot();if(b){const o=predList().filter(n=>n!==b.pred);b.pred2=pick1(o.length?o:predList())}}
   else if(k==="lck"&&!H.lck&&!fin()&&!H.done.T){H.lck=1;log(`${p.n} marked a Last Chance Kitchen return. Eliminated chefs are back in tonight's prediction list.`)}
-  else if(k==="noE"&&!H.done.T&&!fin()){if(H.ch&&!H.ch.done)endCh();if(bot()&&!bot().pred)botPredict();H.done.T=1;if(H.tw2)H.done.T2=1;H.noE=1;log(`${p.n} marked no elimination tonight. Predictions are locked.`)}
+  else if(k==="noE"&&!H.done.T&&!fin()){finishCh();if(bot()&&!bot().pred)botPredict();H.done.T=1;if(H.tw2)H.done.T2=1;H.noE=1;log(`${p.n} marked no elimination tonight. Predictions are locked.`)}
   else if(k==="bonus"&&!(H.ch&&!H.ch.done)){startCh("B");log(`${p.n} started a bonus challenge: ${CHN[H.ch.type]}`)}
   else if(k==="noR"&&!H.done.R&&!H.done.I){H.done.R=1;log(`${p.n} marked no Quickfire tonight`)}}
+/* end whatever challenge is running; an unfinished first course ends the whole two-course Elimination */
+function finishCh(){for(let i=0;i<3&&H.ch&&!H.ch.done;i++)endCh()}
 function moment(m,p){
-  if(m==="R"||m==="I"){if(H.ch&&!H.ch.done)endCh();startCh(m);log(`${p.n} started the ${SLOTN[m]} challenge: ${CHN[H.ch.type]}`)}
+  if(m==="R"||m==="I"){finishCh();startCh(m,m==="I"?1:0);log(`${p.n} started the ${SLOTN[m]} challenge${m==="I"?", course 1 of 2":""}: ${CHN[H.ch.type]}`)}
   if(m==="Rs"){H.done.R=1;log(`${p.n} skipped the Quickfire`);return}
-  if(m==="T"){if(H.ch&&!H.ch.done)endCh();if(bot()&&!bot().pred)botPredict();aiBot("reach",{at:"tribal"});H.done.T=1;if(H.tw2)H.done.T2=1;log(`${p.n} locked everyone's prediction for judges' table`);hostSay("tribal")}
+  if(m==="T"){finishCh();if(bot()&&!bot().pred)botPredict();aiBot("reach",{at:"tribal"});H.done.T=1;if(H.tw2)H.done.T2=1;log(`${p.n} locked everyone's prediction for judges' table`);hostSay("tribal")}
   if(m==="T2"){if(!H.tw2)return;if(H.ch&&!H.ch.done)endCh();H.done.T2=1;log(`${p.n} locked everyone's second-tribal prediction`);H.done.T2=1;return}
-  if(m==="V"){H.done.V=1;const el=H.pl.filter(x=>x.id!==H.imm);H.trib={v:{},stage:"vote",reads:[],res:null};if(bot()&&AI){H.trib.botDue=Date.now()+25000;aiBot("botvote")}else botVote(H.trib);log("Our judges' table: everyone vote");if(el.length<2||H.pl.every(x=>H.trib.v[x.id]||!H.pl.some(y=>y.id!==x.id&&y.id!==H.imm)))readVotes()}
+  if(m==="V"){H.done.V=1;const el=candsOf(H);H.trib={v:{},stage:"vote",reads:[],res:null};if(bot()&&AI){H.trib.botDue=Date.now()+25000;aiBot("botvote")}else botVote(H.trib);log(H.bottom?.length?`Our judges' table: vote between ${H.bottom.map(id=>pl(id)?.n).join(" and ")}`:"Our judges' table: everyone vote");if(el.length<2||allVoted(H))readVotes()}
   H.done[m]=1}
-function nextType(){const all=["tap","mem","puz"].concat(GTYPES);if(!Array.isArray(H.bag)||!H.bag.length){let b=shuffle(all.slice());if(b[b.length-1]===H.lastType&&b.length>1)[b[0],b[b.length-1]]=[b[b.length-1],b[0]];H.bag=b}const t=H.bag.pop();H.lastType=t;return t}
-function startCh(slot){const type=nextType();const c={id:Date.now()%1e7,slot,type,res:{},raw:{},at:Date.now(),seed:rnd(1e9)};
+function nextType(){const all=["tap","puz"].concat(GTYPES);if(!Array.isArray(H.bag)||!H.bag.length||H.bag.some(t=>!all.includes(t))){let b=shuffle(all.slice());if(b[b.length-1]===H.lastType&&b.length>1)[b[0],b[b.length-1]]=[b[b.length-1],b[0]];H.bag=b}const t=H.bag.pop();H.lastType=t;return t}
+function startCh(slot,course){const type=nextType();const c={id:Date.now()%1e7+(course||0),slot,type,res:{},raw:{},at:Date.now(),seed:rnd(1e9)};if(course)c.course=course;
   if(type==="tap")c.d=2500+rnd(3500);
   if(type==="mem")c.seq=Array.from({length:15},()=>rnd(4));
   if(type==="puz"){const pool=CAST.filter(n=>/^[A-Za-z]{4,}$/.test(n)).concat(INGR);const ans=pool[rnd(pool.length)].replace(" ","");let sc=ans;for(let i=0;i<10&&sc.toLowerCase()===ans.toLowerCase();i++)sc=shuffle(ans.toUpperCase().split("")).join("");c.ans=ans;c.scr=sc}
-  if(GAMES[type]){c.botRaw=botGame(type);c.botAt=c.at+({slide:c.botRaw,hunt:c.botRaw,fire:c.botRaw,clock:9000+rnd(6000),balance:26000+rnd(6000),toss:12000+rnd(8000)})[type]}
+  if(GAMES[type]){c.botRaw=botGame(type);c.botAt=c.at+GAMES[type].due(c.botRaw)}
   else c.botAt=c.at+({tap:(c.d||0)+600+rnd(2500),mem:12000+rnd(20000),puz:20000+rnd(50000)})[type];
   H.ch=c}
-function endCh(){const c=H.ch;if(!c||c.done)return;c.done=1;const ent=Object.entries(c.res).filter(([,v])=>v<1e12).sort((a,b)=>a[1]-b[1]);
+/* places in one challenge: 1 is best, ties share a place, no score is last */
+function rankOf(c){const ids=H.pl.map(p=>p.id),sc=id=>c.res[id]==null||c.res[id]>=1e12?Infinity:c.res[id],r={};
+  for(const id of ids)r[id]=sc(id)===Infinity?ids.length:1+ids.filter(j=>sc(j)<sc(id)).length;return r}
+const chHow=(c,id)=>{const raw=c.raw[id];return GAMES[c.type]?GAMES[c.type].fmt(raw):c.type==="tap"?`${(raw/1000).toFixed(3)}s`:c.type==="mem"?`${raw} in a row`:`${(raw/1000).toFixed(1)}s`};
+function endCh(){const c=H.ch;if(!c||c.done)return;c.done=1;c.rank=rankOf(c);
+  if(c.slot==="I"&&c.course===1){H.elim={r1:c.rank,t1:c.type};log(`Course 1 is done (${CHN[c.type]}). Course 2 starts now.`);startCh("I",2);log(`Elimination challenge, course 2 of 2: ${CHN[H.ch.type]}`);return}
+  if(c.slot==="I"){elimResult(c);return}
+  const ent=Object.entries(c.res).filter(([,v])=>v<1e12).sort((a,b)=>a[1]-b[1]);
   const top=ent.length&&!(ent[1]&&ent[1][1]===ent[0][1])?pl(ent[0][0]):null;
-  const how=w=>GAMES[c.type]?GAMES[c.type].fmt(c.raw[w.id]):c.type==="tap"?`${(c.raw[w.id]/1000).toFixed(3)}s`:c.type==="mem"?`${c.raw[w.id]} in a row`:`${(c.raw[w.id]/1000).toFixed(1)}s`;
-  if(top){top.ep+=CH;top.lines.push(`Won the ${SLOTN[c.slot]} challenge: +${CH}`);if(c.slot==="I"){H.imm=top.id;aiBot("reach",{at:"imm"})}c.win=top.id;if(top.id===BOT)log(`${bot()?.n||"Claude"}: "${pick1(QUIP.won)}"`);log(`${top.n} wins the ${SLOTN[c.slot]} challenge (${how(top)}): +${CH}`);hostSay("ch",`${top.n} won the ${SLOTN[c.slot]} challenge, a ${CHN[c.type].toLowerCase()} challenge, with ${how(top)}`)}
+  if(top){top.ep+=CH;top.lines.push(`Won the ${SLOTN[c.slot]} challenge: +${CH}`);c.win=top.id;if(c.slot==="R")H.adv=top.id;if(top.id===BOT)log(`${bot()?.n||"Claude"}: "${pick1(QUIP.won)}"`);log(`${top.n} wins the ${SLOTN[c.slot]} challenge (${chHow(c,top.id)}): +${CH}${c.slot==="R"?" and the advantage":""}`);hostSay("ch")}
   else log(`Nobody won the ${SLOTN[c.slot]} challenge${c.type==="puz"?`. It was ${c.ans}`:""}`)}
+/* two courses: add the places together (the Quickfire winner starts one place ahead). Lowest total wins and is safe; the two highest are on the bottom. */
+function elimResult(c){const n=H.pl.length,r1=H.elim?.r1||{},r2=c.rank,tot={};H.elim=Object.assign(H.elim||{},{r2,t2:c.type});
+  for(const p of H.pl)tot[p.id]=(r1[p.id]||n)+(r2[p.id]||n)-(H.adv===p.id?1:0);H.elim.tot=tot;
+  const best=Math.min(...H.pl.map(p=>tot[p.id]));let tops=H.pl.filter(p=>tot[p.id]===best);
+  if(tops.length>1){const b2=Math.min(...tops.map(p=>r2[p.id]||n));tops=tops.filter(p=>(r2[p.id]||n)===b2)}
+  const top=tops.length===1?tops[0]:null,want=Math.min(2,n-1),rest=H.pl.filter(p=>p!==top).sort((a,b)=>tot[b.id]-tot[a.id]);
+  let bottom=[];if(want>0&&rest.length){const cut=tot[rest[Math.min(want,rest.length)-1].id];bottom=rest.filter(p=>tot[p.id]>=cut)}
+  if(bottom.length>=n-(top?1:0)&&!top)bottom=[];H.bottom=bottom.map(p=>p.id);
+  if(top){top.ep+=CH;top.lines.push(`Won the Elimination challenge: +${CH}`);H.imm=top.id;c.win=top.id;aiBot("reach",{at:"imm"});if(top.id===BOT)log(`${bot()?.n||"Claude"}: "${pick1(QUIP.won)}"`);log(`${top.n} wins the Elimination challenge and is safe: +${CH}`)}
+  else log("Nobody won the Elimination challenge outright");
+  if(H.bottom.length)log(`On the bottom: ${H.bottom.map(id=>pl(id)?.n).join(" and ")}`);hostSay("ch")}
+/* our judges' table: vote only between the bottom players when there are any, otherwise anyone but the winner */
+const candsOf=g=>g.bottom?.length?g.pl.filter(x=>g.bottom.includes(x.id)):g.pl.filter(x=>x.id!==g.imm);
+const allVoted=g=>{const cs=candsOf(g);return g.pl.every(x=>g.trib?.v?.[x.id]||!cs.some(y=>y.id!==x.id))};
 const LIM={tap:20000,mem:120000,puz:90000};
 const INGR=["Saffron","Lemon","Butter","Garlic","Basil","Truffle","Shallot","Ginger","Paprika","Salmon","Risotto","Brioche","Fennel","Maple","Pickle","Tomato"];
 /* ---------- new mini games: each runs full-screen, everyone gets the same layout from the challenge's seed ---------- */
+const ING=[["🍅","Tomato"],["🍋","Lemon"],["🧄","Garlic"],["🥕","Carrot"],["🍄","Mushroom"],["🧀","Cheese"],["🥚","Egg"],["🌶️","Chili"],["🥑","Avocado"],["🍆","Eggplant"],["🧅","Onion"],["🥦","Broccoli"],["🍓","Strawberry"],["🍞","Bread"],["🐟","Fish"],["🥔","Potato"],["🍯","Honey"],["🌽","Corn"]];
+const DISH=[["🍝","Pasta"],["🍕","Pizza"],["🍣","Sushi"],["🌮","Tacos"],["🍔","Burger"],["🥗","Salad"],["🍜","Noodles"],["🥞","Pancakes"],["🍰","Cake"],["🍲","Stew"],["🍩","Donut"],["🥪","Sandwich"]];
+/* raw is what the player sends; score is lower-is-better (hi: score = hi minus raw). due = when Claude finishes, given its raw. */
 const GAMES={
-  slide:{name:"Plate the dish",how:"Slide the tiles into order, 1 to 8. Fastest plate wins.",lim:180000,bot:[25000,80000],fmt:r=>`${(r/1000).toFixed(1)}s`},
-  hunt:{name:"Mise en place",how:"Tap the order tickets 1 to 16 in order. A wrong tap adds a second.",lim:90000,bot:[12000,28000],fmt:r=>`${(r/1000).toFixed(1)}s`},
-  clock:{name:"Perfect sear",how:"The timer hides after a few seconds. Pull it off the heat as close to the target as you can.",lim:45000,bot:[40,700],fmt:r=>`off by ${(r/1000).toFixed(2)}s`},
-  fire:{name:"Light the burner",how:"Tap as fast as you can to bring the burner up to full flame. 40 taps.",lim:60000,bot:[7500,14000],fmt:r=>`${(r/1000).toFixed(1)}s`},
-  balance:{name:"Carry the tray",how:"Tilt your phone to keep the plate in the ring for 20 seconds. The kitchen is busy, so it drifts. No tilt? Drag it with your finger.",lim:70000,bot:[10000,17500],fmt:r=>`${(r/1000).toFixed(1)}s in the ring`,hi:true},
-  toss:{name:"Flip the pancake",how:"Flip 3 times. Tap Flip when the pan is under the arrow.",lim:60000,bot:[4,22],fmt:r=>`${100-r}% on target`}};
+  basket:{name:"Mystery basket",how:"Memorize the 6 ingredients in the basket. Then tap those 6 out of 12. A wrong pick adds 4 seconds.",lim:90000,bot:[7000,20000],due:r=>r+6000,fmt:r=>`${(r/1000).toFixed(1)}s`},
+  pots:{name:"Pots on the stove",how:"Pots start bubbling one at a time. Tap each one to stir it before it boils over. A boil-over adds 3 seconds.",lim:70000,bot:[5000,14000],due:()=>27000+rnd(3000),fmt:r=>`${(r/1000).toFixed(1)}s total`},
+  rush:{name:"Ticket rush",how:"An order ticket comes in. Tap the dish it asks for, fast. 12 tickets. A wrong dish adds 1.5 seconds, a missed ticket 5.",lim:90000,bot:[9000,19000],due:r=>r+8000,fmt:r=>`${(r/1000).toFixed(1)}s total`},
+  chop:{name:"Chop it",how:"The knife sweeps across the carrot. Tap Chop 4 times to cut 5 even pieces.",lim:60000,bot:[90,320],due:()=>9000+rnd(7000),fmt:r=>`${Math.max(0,Math.round(100-r/8))}% even`},
+  clock:{name:"Perfect sear",how:"The timer hides after a few seconds. Pull it off the heat as close to the target as you can.",lim:45000,bot:[40,700],due:()=>9000+rnd(6000),fmt:r=>`off by ${(r/1000).toFixed(2)}s`},
+  balance:{name:"Carry the tray",how:"Tilt your phone to keep the plate in the ring for 20 seconds. The kitchen is busy, so it drifts. No tilt? Drag it with your finger.",lim:70000,bot:[10000,17500],due:()=>26000+rnd(6000),fmt:r=>`${(r/1000).toFixed(1)}s in the ring`,hi:20000},
+  toss:{name:"Flip the pancake",how:"Flip 3 times. Tap Flip when the pan is under the arrow.",lim:60000,bot:[4,22],due:()=>12000+rnd(8000),fmt:r=>`${100-r}% on target`}};
 const GTYPES=Object.keys(GAMES);
 function rngOf(seed){let a=seed>>>0||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-/* score: lower is better. balance stores time in the ring, so its score is 20s minus that. */
-function gameScore(type,raw){return GAMES[type].hi?Math.max(0,20000-raw):raw}
+const shuffleR=(a,R)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function gameScore(type,raw){return GAMES[type].hi?Math.max(0,GAMES[type].hi-raw):raw}
 function botGame(type){const [a,b]=GAMES[type].bot;return a+rnd(b-a)}
 
 function onTap(el,fn){el.addEventListener("pointerdown",e=>{if(el.disabled)return;e.preventDefault();try{navigator.vibrate?.(8)}catch{}fn(e)})}
 function playGame(c){if(document.querySelector(".arena"))return;const G=GAMES[c.type],R=rngOf(c.seed);S.mem={busy:1};
-  const o=document.createElement("div");o.className="arena";o.innerHTML=`<div class="ahead"><div><p class="mkick" style="margin:0">${esc(cap(SLOTN[c.slot]))} challenge</p><h2 style="margin:0">${G.name}</h2></div><button class="ghost small" id="aquit">Give up</button></div><p class="status" id="ahow">${G.how}</p><div class="abody" id="abody"></div><p class="atime" id="atime"></p>`;
+  const o=document.createElement("div");o.className="arena";o.innerHTML=`<div class="ahead"><div><p class="mkick" style="margin:0">${esc(cap(SLOTN[c.slot]))} challenge${c.course?`, course ${c.course} of 2`:""}</p><h2 style="margin:0">${G.name}</h2></div><button class="ghost small" id="aquit">Give up</button></div><p class="status" id="ahow">${G.how}</p><div class="abody" id="abody"></div><p class="atime" id="atime"></p>`;
   document.body.appendChild(o);const body=o.querySelector("#abody"),tm=o.querySelector("#atime");let done=false,timers=[];
   const finish=raw=>{if(done)return;done=true;timers.forEach(t=>{clearInterval(t);clearTimeout(t)});cleanup();const ok=raw!=null;
     o.querySelector("#ahow").textContent=ok?`Done: ${G.fmt(raw)}`:"You gave up.";body.style.opacity=.5;setTimeout(()=>{o.remove();S.mem=null;render()},ok?1600:600);
     send(ok?{t:"res",id:c.id,v:gameScore(c.type,raw),raw}:{t:"res",id:c.id,giveup:1})};
   let cleanup=()=>{};o.querySelector("#aquit").onclick=()=>finish(null);
   const clock=t0=>{const iv=setInterval(()=>{tm.textContent=((Date.now()-t0)/1000).toFixed(1)+"s"},100);timers.push(iv)};
-  if(c.type==="slide"){let b=[1,2,3,4,5,6,7,8,0],prev=-1;const nb=i=>[i-3,i+3,i%3?i-1:-1,i%3<2?i+1:-1].filter(j=>j>=0&&j<9);
-    for(let k=0;k<60||b.join()==="1,2,3,4,5,6,7,8,0";k++){const z=b.indexOf(0);const opts=nb(z).filter(j=>j!==prev);const j=opts[Math.floor(R()*opts.length)];prev=z;[b[z],b[j]]=[b[j],b[z]]}
-    const t0=Date.now();clock(t0);let moves=0;
-    const draw=()=>{body.innerHTML=`<div class="slide">${b.map((v,i)=>`<button data-i="${i}" class="${v?"tile":"hole"}" ${v?"":"disabled"}>${v||""}</button>`).join("")}</div><p class="status" style="text-align:center">${moves} moves</p>`;
-      body.querySelectorAll(".tile").forEach(btn=>onTap(btn,()=>{const i=+btn.dataset.i,z=b.indexOf(0);if(nb(z).includes(i)){[b[z],b[i]]=[b[i],b[z]];moves++;draw();if(b.join()==="1,2,3,4,5,6,7,8,0")finish(Date.now()-t0)}}))};draw()}
-  else if(c.type==="hunt"){const nums=Array.from({length:16},(_,i)=>i+1);for(let i=15;i>0;i--){const j=Math.floor(R()*(i+1));[nums[i],nums[j]]=[nums[j],nums[i]]}
-    let next=1,pen=0;const t0=Date.now();clock(t0);
-    body.innerHTML=`<p class="hnext">Find <b id="hn">1</b></p><div class="hunt">${nums.map(n=>`<button data-n="${n}">${n}</button>`).join("")}</div>`;
-    body.querySelectorAll("[data-n]").forEach(btn=>onTap(btn,()=>{const n=+btn.dataset.n;if(n===next){btn.classList.add("got");btn.disabled=true;next++;body.querySelector("#hn").textContent=next;if(next>16)finish(Date.now()-t0+pen)}else if(n>next){pen+=1000;btn.classList.add("bad");setTimeout(()=>btn.classList.remove("bad"),300)}}))}
+  if(c.type==="basket"){const pool=shuffleR(ING,R),bag=pool.slice(0,6),opts=shuffleR(pool.slice(0,12),R);let found=0,pen=0,t0=0;
+    body.innerHTML=`<p class="hnext">Memorize the basket</p><div class="basket">${bag.map(x=>`<span class="ing"><i>${x[0]}</i>${x[1]}</span>`).join("")}</div><button class="tapzone" id="bkgo" style="min-height:90px">Got it</button>`;
+    const go=()=>{if(t0||done)return;t0=Date.now();clock(t0);body.innerHTML=`<p class="hnext">Tap the 6 from the basket</p><div class="pick">${opts.map((x,i)=>`<button data-i="${i}"><i>${x[0]}</i>${x[1]}</button>`).join("")}</div><p class="hnext" id="bkn">0 of 6</p>`;
+      body.querySelectorAll("[data-i]").forEach(b=>onTap(b,()=>{const x=opts[+b.dataset.i];b.disabled=true;if(bag.includes(x)){b.classList.add("got");found++;body.querySelector("#bkn").textContent=`${found} of 6`;if(found===6)finish(Date.now()-t0+pen)}else{b.classList.add("bad");pen+=4000;body.querySelector("#bkn").textContent=`Not in the basket: +4s (${found} of 6)`}}))};
+    onTap(body.querySelector("#bkgo"),go);timers.push(setTimeout(go,8000))}
+  else if(c.type==="pots"){const N=4,ev=[],last=[-9e9,-9e9,-9e9,-9e9];let at=1500;for(let k=0;k<12;k++){at+=700+Math.floor(R()*1400);let p=Math.floor(R()*N);for(let j=0;j<N&&at-last[p]<2600;j++)p=(p+1)%N;if(at-last[p]<2600)at=last[p]+2600;last[p]=at;ev.push({p,at})}
+    body.innerHTML=`<div class="pots">${[0,1,2,3].map(i=>`<button class="pot" data-p="${i}" aria-label="Pot ${i+1}"><span class="lid"></span></button>`).join("")}</div><button class="tapzone" id="pgo" style="min-height:80px">Start</button><p class="hnext" id="pmsg">12 pots will bubble. Stir fast.</p>`;
+    const pots=[...body.querySelectorAll(".pot")],msg=body.querySelector("#pmsg");let t0=0,raw=0,idx=0,settled=0;const on=[null,null,null,null];
+    const check=()=>{if(settled>=ev.length)finish(raw)};
+    pots.forEach((b,i)=>onTap(b,()=>{if(!t0)return;const e=on[i];if(e){raw+=Date.now()-t0-e.at;on[i]=null;b.classList.remove("boil");settled++;msg.textContent=`Stirred! ${settled} of 12`;check()}else{raw+=500;b.classList.add("miss");setTimeout(()=>b.classList.remove("miss"),250)}}));
+    onTap(body.querySelector("#pgo"),()=>{if(t0)return;body.querySelector("#pgo").remove();t0=Date.now();
+      timers.push(setInterval(()=>{const now=Date.now()-t0;while(idx<ev.length&&ev[idx].at<=now){const e=ev[idx++];on[e.p]=e;pots[e.p].classList.add("boil")}
+        for(let i=0;i<N;i++){const e=on[i];if(e&&now-e.at>1800){raw+=3000;on[i]=null;settled++;pots[i].classList.remove("boil");pots[i].classList.add("over");setTimeout(()=>pots[i].classList.remove("over"),600);msg.textContent=`Boiled over! +3s (${settled} of 12)`}}check()},30))})}
   else if(c.type==="clock"){const target=6000+Math.floor(R()*4)*500;let t0=0;
     body.innerHTML=`<p class="hnext">Target: <b>${(target/1000).toFixed(2)}s</b></p><div class="bigclock" id="bc">0.00</div><button class="tapzone" id="cbtn">Start</button>`;
     const bc=body.querySelector("#bc"),btn=body.querySelector("#cbtn");
     onTap(btn,()=>{if(!t0){t0=Date.now();btn.textContent="STOP";const iv=setInterval(()=>{const e=Date.now()-t0;bc.textContent=e<2500?(e/1000).toFixed(2):"?.??";bc.classList.toggle("hidden",e>=2500);if(e>20000)finish(Math.abs(20000-target))},30);timers.push(iv)}else finish(Math.abs(Date.now()-t0-target))})}
-  else if(c.type==="fire"){let n=0,t0=0;body.innerHTML=`<div class="firepit"><span class="torch lit" id="fpt"><canvas class="fire" width="80" height="128"></canvas></span></div><button class="tapzone" id="fbtn">Tap to start</button><p class="hnext" id="fcount">0 of 40</p>`;
-    const btn=body.querySelector("#fbtn"),fc=body.querySelector("#fcount"),fp=body.querySelector("#fpt");fp.style.transform="scale(.6)";
-    btn.addEventListener("pointerdown",e=>{e.preventDefault();if(!t0){t0=Date.now();clock(t0)}n++;fc.textContent=`${n} of 40`;btn.textContent="TAP TAP TAP";fp.style.transform=`scale(${.6+n/40*1.6})`;if(n>=40)finish(Date.now()-t0)})}
+  else if(c.type==="rush"){const T=12,seq=Array.from({length:T},()=>{const opts=shuffleR(DISH,R).slice(0,4);return{opts,ans:opts[Math.floor(R()*4)]}});let k=0,raw=0,shown=0;
+    const draw=()=>{if(k>=T){finish(raw);return}const q=seq[k];shown=Date.now();body.innerHTML=`<div class="ticket"><small>Ticket ${k+1} of ${T}</small><b>${q.ans[1]}</b><div class="tbar"></div></div><div class="dishes">${q.opts.map((x,i)=>`<button data-i="${i}" aria-label="${x[1]}"><i>${x[0]}</i></button>`).join("")}</div>`;
+      body.querySelectorAll("[data-i]").forEach(b=>onTap(b,()=>{if(seq[k]!==q)return;const x=q.opts[+b.dataset.i];if(x===q.ans){raw+=Date.now()-shown;k++;draw()}else{raw+=1500;b.classList.add("bad");b.disabled=true}}))};
+    timers.push(setInterval(()=>{if(k<T&&Date.now()-shown>3000){raw+=5000;k++;draw()}},50));draw()}
+  else if(c.type==="chop"){const per=1500+Math.floor(R()*700);let cuts=[],t0=0;
+    body.innerHTML=`<div class="board"><div class="veg" id="veg"><div class="knife" id="knife"></div></div></div><button class="tapzone" id="chbtn" style="min-height:100px">Start</button><p class="hnext" id="chmsg">4 cuts, 5 even pieces</p>`;
+    const veg=body.querySelector("#veg"),kn=body.querySelector("#knife"),btn=body.querySelector("#chbtn"),msg=body.querySelector("#chmsg");
+    const pos=()=>{const f=((Date.now()-t0)%(per*2))/per;return f<1?f:2-f};
+    const anim=()=>{if(done)return;if(t0)kn.style.left=`${pos()*100}%`;requestAnimationFrame(anim)};anim();
+    onTap(btn,()=>{if(!t0){t0=Date.now();btn.textContent="Chop";return}if(cuts.length>=4)return;const x=pos();cuts.push(x);const l=document.createElement("span");l.className="cut";l.style.left=`${x*100}%`;veg.appendChild(l);msg.textContent=`${cuts.length} of 4 cuts`;
+      if(cuts.length===4){const s=[0,...cuts.slice().sort((a,b)=>a-b),1];let dev=0;for(let i=1;i<s.length;i++)dev+=Math.abs(s[i]-s[i-1]-.2);finish(Math.round(dev*1000))}})}
   else if(c.type==="balance"){const W=280,RAD=44;body.innerHTML=`<div class="bal" id="bal" style="width:${W}px;height:${W}px"><div class="ring" style="width:${RAD*2}px;height:${RAD*2}px"></div><div class="ball" id="ball"></div></div><button class="tapzone" id="bbtn" style="min-height:90px">Start</button><p class="status" id="bmode" style="text-align:center"></p>`;
     const ball=body.querySelector("#ball"),bal=body.querySelector("#bal"),btn=body.querySelector("#bbtn"),bm=body.querySelector("#bmode");
     let x=0,y=0,vx=0,vy=0,tilt=null,drag=null,inMs=0,last=0,t0=0,wind=R()*6.28;
@@ -525,13 +591,13 @@ Object.assign(LIM,Object.fromEntries(GTYPES.map(k=>[k,GAMES[k].lim])));Object.as
 const SLOTN={R:"Quickfire",I:"Elimination",B:"bonus"},cap=w=>w[0].toUpperCase()+w.slice(1);
 function tick(){const tr=H.trib;if(tr?.stage==="revote"&&bot()&&!tr.tied.includes(BOT)&&!tr.v2[BOT]&&Date.now()>=(tr.botDue2||0))botRevote(tr);if(tr?.stage==="revote"&&H.pl.filter(p=>!tr.tied.includes(p.id)).every(p=>tr.v2[p.id]))readVotes();const c=H.ch;if(c&&!c.done){botChallenge(c);if(!c.done&&Date.now()-c.at>LIM[c.type])endCh()}
   const t=H.trib;
-  if(t&&t.stage==="vote"){if(bot()&&!t.v.bot&&Date.now()>=(t.botDue||0))botVote(t);if(H.pl.every(x=>t.v[x.id]||!H.pl.some(y=>y.id!==x.id&&y.id!==H.imm)))readVotes()}
+  if(t&&t.stage==="vote"){if(bot()&&!t.v.bot&&Date.now()>=(t.botDue||0))botVote(t);if(allVoted(H))readVotes()}
   if(t&&t.stage==="read"&&Date.now()>=(t.doneAt||0)){if(t.res?.next==="revote")startRevote();else{t.stage="done";hostSay("vote")}}}
 /* every phone watches the clock; whichever notices first saves the change */
 function tickCheck(){const g=S.G;if(!g||S.tickBusy)return;const now=Date.now();let need=false;const c=g.ch;
   if(c&&!c.done){if(now-c.at>LIM[c.type])need=true;if(g.pl.some(p=>p.bot)&&c.res?.bot==null&&now>=(c.botAt||0))need=true}
   if(g.trib?.stage==="read"&&now>=(g.trib.doneAt||0))need=true;
-  const tv=g.trib;if(tv?.stage==="revote"&&g.pl.some(p=>p.bot)&&!(tv.tied||[]).includes("bot")&&!tv.v2?.bot&&now>=(tv.botDue2||0))need=true;if(tv?.stage==="revote"&&g.pl.filter(p=>!(tv.tied||[]).includes(p.id)).every(p=>tv.v2?.[p.id]))need=true;if(tv?.stage==="vote"){if(g.pl.some(p=>p.bot)&&!tv.v?.bot&&now>=(tv.botDue||0))need=true;if(g.pl.every(x=>tv.v?.[x.id]||!g.pl.some(y=>y.id!==x.id&&y.id!==g.imm)))need=true}
+  const tv=g.trib;if(tv?.stage==="revote"&&g.pl.some(p=>p.bot)&&!(tv.tied||[]).includes("bot")&&!tv.v2?.bot&&now>=(tv.botDue2||0))need=true;if(tv?.stage==="revote"&&g.pl.filter(p=>!(tv.tied||[]).includes(p.id)).every(p=>tv.v2?.[p.id]))need=true;if(tv?.stage==="vote"){if(g.pl.some(p=>p.bot)&&!tv.v?.bot&&now>=(tv.botDue||0))need=true;if(allVoted(g))need=true}
   if(need){S.tickBusy=true;mutate(tick).finally(()=>{S.tickBusy=false})}}
 /* Our tribal follows the show's tie rules:
    1) a tie goes to a revote: the tied players don't vote, everyone else votes only for them;
@@ -564,11 +630,12 @@ function reveal(){const K=fin()?null:keys().eps[H.ep];const res={};
     let pr=0;if(K&&!K.out.length)p.lines.push("Nobody packed their knives on the show");if(p.pred){const ok=K?K.out.includes(p.pred):H.fres?.win===p.pred;if(ok){pr=PRED;p.ep+=PRED}p.lines.push(`${ok?"✓":"✗"} Predicted ${p.pred}${fin()?" to win":""}${ok?`: +${PRED}`:""}`)}else p.lines.push("No prediction made");
     if(p.bot&&p.predWhy)p.lines.push(`Claude's reasoning: ${p.predWhy}`);
     if(H.tw2&&K){if(p.pred2){const ok2=K.out.includes(p.pred2)&&p.pred2!==p.pred;if(ok2)p.ep+=PRED;p.lines.push(`${ok2?"✓":"✗"} Second pick: predicted ${p.pred2}${ok2?`: +${PRED}`:p.pred2===p.pred?" (same as your first pick)":""}`)}else p.lines.push("No second pick made")}
+    if(K&&H.ep>=DRAFT){const qf=K.qf||[];if(p.qp){const ok=qf.includes(p.qp);if(ok)p.ep+=QPRED;p.lines.push(qf.length?`${ok?"✓":"✗"} Quickfire call: ${p.qp}${ok?`: +${QPRED}`:""}`:"No Quickfire winner on the show this week")}else if(qf.length)p.lines.push("No Quickfire call made")}
     const total=pick+p.ep;seaOf(p).n=p.n;H.sea[p.id].t=Math.max(0,H.sea[p.id].t+total);res[p.id]={pick,total,lines:lines.concat(p.lines)}}
   res._out=K?K.out:H.fres?[H.fres.win]:[];H.rv=res;H.ph="rev";log("Episode revealed");
   hostSay("recap",`Tonight: ${H.pl.map(p=>`${p.n} scored ${res[p.id].total}, season ${H.sea[p.id].t}`).join("; ")}. ${K?`On the show, ${K.out.join(" and ")} packed their knives`:`${H.fres.win} won the season`}`)}
-function startEp(){for(const p of H.pl){Object.assign(p,{ep:0,pred:null,pred2:null,predWhy:null,lines:[]});if(!p.lk&&p.pk.length){p.lk=1;let b=0;for(let e=1;e<H.ep;e++)b+=pickPts(p.pk,e).pts;seaOf(p).t+=b;if(b)log(`${p.n}'s picks are locked: +${b} for earlier episodes`)}}
-  Object.assign(H,{ph:"game",done:{},tw2:0,lck:0,noE:0,pitch:{},ch:null,imm:null,trib:null,rv:null,fres:null,host:null});if(bot()&&AI)aiBot("botpred");else botPredict();if(bot()&&!bot().named)aiBot("botname");log(fin()?"Finale started":`Episode ${H.ep} started`);pub();hostSay("open")}
+function startEp(){for(const p of H.pl){Object.assign(p,{ep:0,pred:null,pred2:null,qp:null,predWhy:null,lines:[]});if(H.ep>=DRAFT&&!p.lk&&p.pk.length){p.lk=1;let b=0;for(let e=1;e<H.ep;e++)b+=pickPts(p.pk,e).pts;seaOf(p).t+=b;if(b)log(`${p.n}'s picks are locked: +${b} for earlier episodes`)}}
+  Object.assign(H,{ph:"game",done:{},tw2:0,lck:0,noE:0,pitch:{},ch:null,imm:null,adv:null,elim:null,bottom:null,trib:null,rv:null,fres:null,host:null});if(bot()&&AI)aiBot("botpred");else botPredict();if(bot()&&qpOpen())bot().qp=pick1(alive());if(bot()&&!bot().named)aiBot("botname");log(fin()?"Finale started":`Episode ${H.ep} started`);pub();hostSay("open")}
 function send(a){return mutate(()=>{const me=pl(S.pid);if(me)act(me,a);else if(/^(reveal|nextep|finres|lobby)$/.test(a.t))act({id:"_x",n:"",ep:0,lines:[]},a)})}
 
 /* ---------- Claude as host (optional; needs the Cloudflare function at api/host) ---------- */
@@ -735,7 +802,7 @@ function bigMoment(html,{embers=false,snuff=false}={}){if(S.mem?.busy||document.
   o.onclick=()=>o.remove();document.body.appendChild(o);setTimeout(()=>o.remove(),snuff?4200:3200)}
 function detectMoments(prev,g){if(!prev||!g||prev.code!==g.code)return;const nm=id=>g.pl.find(p=>p.id===id);
   if(prev.ph==="lobby"&&g.ph==="game")bigMoment(`<div class="mtorches"><span class="torch lit"><canvas class="fire" width="80" height="128"></canvas></span><span class="torch lit"><canvas class="fire" width="80" height="128"></canvas></span></div><p class="mkick">Tonight</p><h1 class="mtitle">${g.ep===FINALE?"The finale":`Episode ${g.ep}`}</h1><p class="msub">${g.pl.length} players. ${g.ep===FINALE?"Predict the winner.":"Who packs their knives?"}</p>`);
-  const c=g.ch,pc=prev.ch;if(c&&c.done&&c.win&&!(pc&&pc.id===c.id&&pc.done)){const w=nm(c.win);if(w)bigMoment(`<div class="mav">${avatar(w,g,"xl")}</div><p class="mkick">${cap(SLOTN[c.slot])} challenge</p><h1 class="mtitle">${esc(w.n)} wins</h1><p class="msub">${c.slot==="I"?`+${CH} points. Safe at our judges' table.`:`+${CH} points`}</p>`,{embers:true})}
+  const c=g.ch,pc=prev.ch;if(c&&c.done&&c.win&&!(pc&&pc.id===c.id&&pc.done)){const w=nm(c.win);if(w)bigMoment(`<div class="mav">${avatar(w,g,"xl")}</div><p class="mkick">${cap(SLOTN[c.slot])} challenge</p><h1 class="mtitle">${esc(w.n)} wins</h1><p class="msub">${c.slot==="I"?`+${CH} points. Safe at our judges' table.`:c.slot==="R"?`+${CH} points and the advantage`:`+${CH} points`}</p>`,{embers:true})}
   const t=g.trib,pt=prev.trib;if(t&&t.stage==="done"&&t.res?.out&&!(pt&&pt.stage==="done"&&pt.at===t.at)){const o=nm(t.res.out);if(o)bigMoment(`<div class="mav">${avatar(o,g,"xl")}</div><h1 class="mtitle">${esc(o.n)}</h1><p class="msub">Please pack your knives and go.</p><div class="msnuff"><span class="torch lit"><canvas class="fire" width="80" height="128"></canvas></span></div>`,{snuff:true})}
   if(prev.ph==="game"&&g.ph==="rev"){const me=g.pl.find(p=>p.id===S.pid);const r=me&&g.rv?.[me.id];bigMoment(`<p class="mkick">Episode ${g.ep===FINALE?"finale":g.ep}</p><h1 class="mtitle">${r?`+${r.total}`:"Scored"}</h1><p class="msub">${r?"your points tonight":""}</p>`,{embers:!!r&&r.total>0})}}
 
@@ -744,7 +811,7 @@ function setupPanel(g){return `<div class="panel" style="display:grid;gap:12px">
       <div><p>Episode you're about to watch</p><div class="chips">${EPS.map(e=>`<button class="chip plain ${g.ep===e?"on":""}" data-e="${e}">${e===FINALE?"Finale":e}</button>`).join("")}</div></div>
       <p class="mute">Game code <b style="font-size:22px;color:var(--torch2)">${esc(g.code)}</b>${S.status&&S.own?` <span class="status">(${esc(S.status)})</span>`:""}.</p><div class="lineup">${g.pl.map(p=>`<span class="lu">${avatar(p,g,"sm")}<span>${esc(p.n)}</span></span>`).join("")}</div>
       <details id="opts"><summary>Options</summary>${g.owner!==S.pid?`<p class="status" style="margin:8px 0 4px">${esc(g.pl.find(p=>p.id===g.owner)?.n||"Whoever started the game")} controls the game options.</p><div class="chips" style="margin:6px 0"><button class="chip plain ${VOICE()?"on":""}" id="voice">Read aloud on this phone</button></div>`:`${g.pl.some(p=>p.id!==S.pid&&!p.bot)?`<p class="status" style="margin:8px 0 4px">Remove a player:</p><div class="chips" style="margin:0 0 6px">${g.pl.filter(p=>p.id!==S.pid&&!p.bot).map(p=>`<button class="chip plain" data-rm="${esc(p.id)}">✕ ${esc(p.n)}</button>`).join("")}</div>`:""}<div class="chips" style="margin:6px 0"><button class="chip plain ${g.pl.some(p=>p.bot)?"on":""}" id="botp">Claude plays (computer player)</button><button class="chip plain ${g.tv?"on":""}" id="tv">Our judges' table</button>${AI?`<button class="chip plain ${g.hostOn?"on":""}" id="hoston">Claude hosts</button>`:""}<button class="chip plain ${VOICE()?"on":""}" id="voice">Read aloud on this phone</button></div>${AI?`<p class="status">The host only sees your names, scores and what happens in your game, never the show's results.</p>`:""}`}</details>
-      ${(()=>{const sh=g.pl.filter(p=>!p.bot&&!p.lk&&(p.pk||[]).length<4);return sh.length?`<p class="status" style="margin:0">Still picking: ${sh.map(p=>`${esc(p.n)} (${(p.pk||[]).length} of 4)`).join(", ")}. Picks lock when the episode starts.</p>`:""})()}<button id="go">Start the episode</button></div>`}
+      ${(()=>{const sh=g.pl.filter(p=>!p.bot&&!p.lk&&(p.pk||[]).length<4);return sh.length&&g.ep>=DRAFT?`<p class="status" style="margin:0">Still picking: ${sh.map(p=>`${esc(p.n)} (${(p.pk||[]).length} of 4)`).join(", ")}. Picks lock when the episode starts.</p>`:""})()}<button id="go">Start the episode</button></div>`}
 
 function render(){
   if(!S.code&&!S.creating)return; // still on the start screen
@@ -769,34 +836,36 @@ function render(){
       <button class="chip plain" data-tw="bonus" ${g.ch&&!g.ch.done?"disabled":""}>Bonus challenge</button>
       <button class="chip plain" data-tw="noR" ${d.R||d.I?"disabled":""}>No Quickfire tonight</button></div></details>`;
     let live="";const c=g.ch;
-    if(c&&!c.done){const mine=c.res[me.id]!=null;const t=`${cap(SLOTN[c.slot])} challenge: ${CHN[c.type]}`;
+    if(c&&!c.done){const mine=c.res[me.id]!=null;const t=`${cap(SLOTN[c.slot])} challenge${c.course?`, course ${c.course} of 2`:""}: ${CHN[c.type]}`;
       if(mine)live=`<div class="panel"><p class="disp" style="font-size:20px">${t}</p><p>You're in. Waiting for ${g.pl.filter(p=>c.res[p.id]==null).map(p=>esc(p.n)).join(", ")}…</p></div>`;
       else if(c.type==="tap"){const seen=S.seen[c.id]||(S.seen[c.id]=Date.now());live=`<div class="panel hot"><p class="disp" style="font-size:20px">${t}</p><p>Tap the moment it says TAP. Too early and you're out.</p><button class="tapzone" id="tapz" data-go="${seen+c.d}">Wait for it…</button></div>`}
       else if(c.type==="puz"){S.seen[c.id]=S.seen[c.id]||Date.now();live=`<div class="panel hot"><p class="disp" style="font-size:20px">${t}</p><p>Unscramble the chef or ingredient.</p><div class="big">${esc(c.scr)}</div><div class="row" style="flex-wrap:nowrap"><input id="puz" autocomplete="off" placeholder="Answer"><button class="ghost" id="puzgo" style="color:#2a1205;box-shadow:inset 0 0 0 2px #2a1205">Go</button></div><p class="status" id="puzmsg"></p></div>`}
-      else if(GAMES[c.type])live=`<div class="panel hot"><p class="disp" style="font-size:20px">${t}</p><p>${esc(GAMES[c.type].how)}</p><button id="gstart" style="width:100%">Start</button></div>`;
+      else if(GAMES[c.type])live=`<div class="panel hot"><p class="disp" style="font-size:20px">${t}</p><p>${esc(GAMES[c.type].how)}</p>${c.slot==="I"&&g.adv===me.id?`<p><b>Your Quickfire advantage:</b> you start this challenge one place ahead.</p>`:""}<button id="gstart" style="width:100%">Start</button></div>`;
       else if(c.type==="mem")live=`<div class="panel" style="border:3px solid var(--torch)"><p class="disp" style="font-size:20px">${t}</p><p id="memmsg">Watch the ingredients light up, then add them back in the same order. Each round adds one.</p><div class="pads">${PADS.map((x,i)=>`<button class="pad" data-pad="${i}" style="background:${x[0]}" aria-label="${x[1]}" disabled><span>${x[1]}</span></button>`).join("")}</div><button id="memgo" style="margin-top:12px;width:100%">I'm ready</button></div>`}
-    else if(c&&c.done){const w=g.pl.find(p=>p.id===c.win);live=`<div class="panel winrow">${w?avatar(w,g,"md"):""}<p style="margin:0">${w?`<b>${esc(w.n)}</b> won the ${SLOTN[c.slot]} challenge.`:`Nobody won the ${SLOTN[c.slot]} challenge.`}${c.slot==="I"&&w&&g.tv?" They're safe at our judges' table.":""}</p></div>`}
+    else if(c&&c.done)live=resultsPanel(g,c);
     const cast=g.ep===FINALE?CAST.filter(n=>!outBefore(FINALE).includes(n)):g.lck?CAST.slice():CAST.filter(n=>!outBefore(g.ep).includes(n));
+    const qp=!(g.ep>=DRAFT&&g.ep<FINALE)?"":qpOpenG(g)?`<div class="panel"><h2>Who wins the Quickfire?</h2><p class="status">Locks when the Quickfire starts. Right: +${QPRED}.</p><div class="chips">${CAST.filter(n=>!outBefore(g.ep).includes(n)).map(n=>`<button class="chip ${me.qp===n?"on":""}" data-qp="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div></div>`
+      :`<div class="panel"><p style="margin:0">Your Quickfire call: <b>${me.qp?esc(me.qp):"none"}</b>. Locked.</p></div>`;
     const pred=d.T?`<div class="panel"><p style="margin:0">Your prediction: <b>${me.pred?esc(me.pred):"none"}</b>. Locked.</p></div>`
       :`<div class="panel"><h2>${g.ep===FINALE?"Who wins the season?":"Who packs their knives tonight?"}</h2><p class="status">Change it any time before judges' table. Right: +${PRED}.</p><div class="chips">${cast.map(n=>`<button class="chip ${me.pred===n?"on":""}" data-pr="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div></div>`;
     const pred2=!g.tw2?"":d.T?`<div class="panel"><p style="margin:0">Your second pick: <b>${me.pred2?esc(me.pred2):"none"}</b>. Locked.</p></div>`
       :`<div class="panel"><h2>Double elimination: your second pick</h2><p class="status">Locks at judges' table. Right: +${PRED}.</p><div class="chips">${cast.map(n=>`<button class="chip ${me.pred2===n?"on":""}" data-pr2="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div></div>`;
     const whisper=chatPanel(g,me);
     let trib="";const t=g.trib;
-    if(t){if(t.stage==="vote"){const el=g.pl.filter(p=>p.id!==me.id&&p.id!==g.imm);trib=`<div class="panel hot"><h2>Our judges' table</h2>${g.imm?`<p>${esc(g.pl.find(p=>p.id===g.imm)?.n)} won the Elimination challenge and is safe.</p>`:""}${el.length?`<p>Your vote is secret until it's read.</p><div class="chips">${el.map(p=>`<button class="chip plain ${t.v[me.id]===p.id?"on":""}" data-tv="${p.id}" style="color:#2a1205;box-shadow:inset 0 0 0 2px #2a1205">${avatar(p,g,"xs")}${esc(p.n)}</button>`).join("")}</div>`:"<p>Nobody you can vote for.</p>"}<p class="status" style="margin-top:8px">${Object.keys(t.v).length} of ${g.pl.length} votes in</p></div>`}
+    if(t){if(t.stage==="vote"){const el=candsOf(g).filter(p=>p.id!==me.id);trib=`<div class="panel hot"><h2>Our judges' table</h2>${g.imm?`<p>${esc(g.pl.find(p=>p.id===g.imm)?.n)} won the Elimination challenge and is safe.</p>`:""}${g.bottom?.length?`<p>On the bottom: ${g.bottom.map(id=>`<b>${esc(g.pl.find(p=>p.id===id)?.n)}</b>`).join(" and ")}. Votes can only go to them.</p>`:""}${el.length?`<p>Your vote is secret until it's read.</p><div class="chips">${el.map(p=>`<button class="chip plain ${t.v[me.id]===p.id?"on":""}" data-tv="${p.id}" style="color:#2a1205;box-shadow:inset 0 0 0 2px #2a1205">${avatar(p,g,"xs")}${esc(p.n)}</button>`).join("")}</div>`:"<p>Nobody you can vote for.</p>"}<p class="status" style="margin-top:8px">${Object.keys(t.v).length} of ${g.pl.filter(x=>candsOf(g).some(y=>y.id!==x.id)).length} votes in</p></div>`}
       else if(t.stage==="revote"){const voter=!t.tied.includes(me.id);const tn=t.tied.map(id=>g.pl.find(p=>p.id===id)).filter(Boolean);
         trib=`<div class="panel hot"><h2>Revote</h2><p>It's a tie between ${tn.map(p=>`<b>${esc(p.n)}</b>`).join(" and ")}. ${voter?"Vote again. You can only vote for the tied players.":"You're in the tie, so you don't vote this time. Make your case out loud!"}</p>${voter?`<div class="chips">${tn.map(p=>`<button class="chip plain ${t.v2?.[me.id]===p.id?"on":""}" data-tv="${p.id}" style="color:#2a1205;box-shadow:inset 0 0 0 2px #2a1205">${avatar(p,g,"xs")}${esc(p.n)}</button>`).join("")}</div>`:""}<p class="status" style="margin-top:8px">${Object.keys(t.v2||{}).length} of ${g.pl.filter(p=>!t.tied.includes(p.id)).length} revotes in. If it's still a tie, a coin toss between the tied players decides.</p></div>`}
       else{const shown=t.reads.filter((r,i)=>Date.now()-t.at>i*1800+500);trib=`<div class="panel"><h2>${t.round===2?"Reading the revote":"Reading the votes"}</h2><div class="votes">${shown.map((id,i)=>`<div class="vote${Date.now()-t.at-(i*1800+500)<650?" new":""}"><small>Vote ${i+1}</small><span class="vrow">${avatar(g.pl.find(p=>p.id===id),g,"sm")}${esc(g.pl.find(p=>p.id===id)?.n)}</span></div>`).join("")}</div>${t.res?.next==="revote"&&Date.now()-t.at>t.reads.length*1800+500?`<p class="verdict">It's a tie! Revote coming up.</p>`:""}${t.stage==="done"?`<p class="verdict">${t.res.out?(t.res.how==="coin"?`Deadlock. ${esc(g.pl.find(p=>p.id===t.res.out)?.n)} lost the coin toss and packs their knives.`:`${esc(g.pl.find(p=>p.id===t.res.out)?.n)}, please pack your knives and go${t.res.round===2?" (on the revote)":""}.`):"Nobody voted."}</p>${t.botWhy?`<p class="status" style="margin-top:6px">Claude: “${esc(t.botWhy)}”</p>`:""}`:""}</div>`}}
     const canReveal=d.T&&(!g.tw2||d.T2)&&(!g.tv||g.trib?.stage==="done");
     const rev=canReveal&&own?(g.ep===FINALE||sealed(g.ep)?`<button id="reveal" style="width:100%;margin-bottom:12px">${g.ep===FINALE?"Enter the winner":"Reveal the episode"}</button>`:`<div class="panel"><p style="margin:0">Results not sealed for this episode yet, so it can't be scored.</p></div>`):"";
-    const late=me.lk||me.bot?"":`<div class="panel hot"><h2>You joined mid-episode</h2><p>Pick your 4 chefs below, then lock them in. You'll get points for earlier episodes right away, and tonight's pick points at the reveal.</p><button id="lockpk" ${S.picks.length?"":"disabled"} style="width:100%">Lock in my picks (${S.picks.length} of 4)</button></div>${picksBlock(g)}`;
+    const late=me.lk||me.bot||g.ep<DRAFT?"":`<div class="panel hot"><h2>You joined mid-episode</h2><p>Pick your 4 chefs below, then lock them in. You'll get points for earlier episodes right away, and tonight's pick points at the reveal.</p><button id="lockpk" ${S.picks.length?"":"disabled"} style="width:100%">Lock in my picks (${S.picks.length} of 4)</button></div>${picksBlock(g)}`;
     const short=me.lk&&me.pk.length<4&&!me.bot?picksBlock(g):"";
-    main=late+short+mom+host+live+trib+rev+pred2+pred+whisper+scores(g)+`<details><summary>What happened</summary><div class="log">${g.log.map(l=>`<div>${esc(l)}</div>`).join("")}</div></details>`;
+    main=late+short+mom+host+live+trib+rev+qp+pred2+pred+whisper+scores(g)+`<details><summary>What happened</summary><div class="log">${g.log.map(l=>`<div>${esc(l)}</div>`).join("")}</div></details>`;
   }else if(g.ph==="fin"){const left=CAST.filter(n=>!outBefore(FINALE).includes(n));const f=S.fin||{win:null,f:[]};
     main=`<div class="panel" style="display:grid;gap:10px"><h2>Who won the season?</h2><div class="chips">${left.map(n=>`<button class="chip ${f.win===n?"on":""}" data-fw="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div><p>Everyone else who cooked in the finale:</p><div class="chips">${left.filter(n=>n!==f.win).map(n=>`<button class="chip ${f.f.includes(n)?"on":""}" data-ff="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div>${g.owner===S.pid?`<button id="finok" ${f.win?"":"disabled"}>Score the season</button>`:`<p class="status">${esc(g.pl.find(p=>p.id===g.owner)?.n||"Whoever started the game")} enters the result.</p>`}</div>`}
-  else if(g.ph==="rev"){const r=g.rv[me.id];const ranked=g.pl.slice().sort((a,b)=>(g.sea[b.id]?.t||0)-(g.sea[a.id]?.t||0));
+  else if(g.ph==="rev"){const r=g.rv[me.id];const draftNow=g.ep<DRAFT&&!me.lk&&!me.bot?picksBlock(g):"";const ranked=g.pl.slice().sort((a,b)=>(g.sea[b.id]?.t||0)-(g.sea[a.id]?.t||0));
     main=host+chatPanel(g,me)+`<div class="panel"><p class="disp" style="font-size:26px">You scored ${r.total} tonight</p>${g.rv._out?.length?`<p style="margin-top:8px">${g.ep===FINALE?"Winner":"Packed their knives"}: ${g.rv._out.map(n=>tok(n)).join("")}</p>`:""}${r.lines.map(l=>`<div class="${l[0]==="✓"?"ok":l[0]==="✗"||l.includes("−")?"no":""}">${esc(l)}</div>`).join("")}</div>
-    <div class="panel"><h2>Standings</h2><table><thead><tr><th>Player</th><th>Tonight</th><th>Season</th></tr></thead><tbody>${ranked.map(p=>`<tr><td>${esc(p.n)}</td><td>${g.rv[p.id].total}</td><td><b>${g.sea[p.id]?.t||0}</b></td></tr>`).join("")}</tbody></table></div>
+    ${draftNow}<div class="panel"><h2>Standings</h2><table><thead><tr><th>Player</th><th>Tonight</th><th>Season</th></tr></thead><tbody>${ranked.map(p=>`<tr><td>${esc(p.n)}</td><td>${g.rv[p.id].total}</td><td><b>${g.sea[p.id]?.t||0}</b></td></tr>`).join("")}</tbody></table></div>
     ${g.owner===S.pid?`<button id="nextep" style="width:100%">${g.ep<FINALE?(g.ep===FINALE-1?"Set up the finale":`Set up episode ${g.ep+1}`):"Back to setup"}</button>`:`<p class="status">${esc(g.pl.find(p=>p.id===g.owner)?.n||"Whoever started the game")} sets up the next episode.</p>`}`}
   const keep=$("#puz")?.value,foc=document.activeElement?.id==="puz",whf=document.activeElement?.id==="wh",opn=$("#opts")?.open,twd=$("#twd")?.open,gop=$("#gopts")?.open;
   app.innerHTML=`<div class="wrap">${head}${main}${g&&me&&g.ph!=="lobby"?gameOpts(g):""}</div>`;if(opn&&$("#opts"))$("#opts").open=true;if(twd&&$("#twd"))$("#twd").open=true;if(gop&&$("#gopts"))$("#gopts").open=true;
@@ -811,6 +880,11 @@ function renderBase(g){
   <div class="panel" style="text-align:center"><p class="mute" style="margin:0">Join at this page's address with code</p><div class="big" style="color:var(--torch2);text-shadow:0 0 24px rgba(255,150,50,.4)">${esc(g.code)}</div><p class="status" style="margin:0">${esc(S.status||"Starting…")}</p></div>
   ${phase}${g.pl.length?scores(g):`<div class="panel"><p style="margin:0">No players yet.</p></div>`}<details><summary>What happened</summary><div class="log">${g.log.map(l=>`<div>${esc(l)}</div>`).join("")}</div></details></div>`;
   bind(g,null)}
+function resultsPanel(g,c){const nm=id=>esc(g.pl.find(p=>p.id===id)?.n||"");
+  if(c.slot==="I"&&g.elim?.tot){const t=g.elim.tot,rows=g.pl.slice().sort((a,b)=>t[a.id]-t[b.id]);
+    return`<div class="panel"><h2>Elimination results</h2><p class="status">Places from both courses added together. Lowest wins.${g.adv?` ${nm(g.adv)} started one place ahead (Quickfire advantage).`:""}</p><div class="rank">${rows.map(p=>`<div class="rrow ${p.id===c.win?"top":g.bottom?.includes(p.id)?"bot":""}">${avatar(p,g,"sm")}<span class="rn">${esc(p.n)}</span><span class="rt">${p.id===c.win?"Safe, +"+CH:g.bottom?.includes(p.id)?"On the bottom":""}</span><b>${t[p.id]}</b></div>`).join("")}</div></div>`}
+  const rk=c.rank||{},rows=g.pl.slice().sort((a,b)=>(rk[a.id]||99)-(rk[b.id]||99));
+  return`<div class="panel"><h2>${cap(SLOTN[c.slot])} results</h2><div class="rank">${rows.map(p=>`<div class="rrow ${p.id===c.win?"top":""}">${avatar(p,g,"sm")}<span class="rn">${esc(p.n)}</span><span class="rt">${c.res[p.id]==null||c.res[p.id]>=1e12?"no score":esc(chHow(c,p.id))}</span><b>${rk[p.id]||"–"}</b></div>`).join("")}</div><p class="status" style="margin:8px 0 0">${c.win?`${nm(c.win)} gets +${CH}${c.slot==="R"?" and the advantage in the Elimination challenge":""}.`:`Nobody won outright${c.type==="puz"?`. It was ${esc(c.ans)}`:""}.`}</p></div>`}
 function scores(g){const gone=outBefore(g.ep);const tot=p=>(g.sea?.[p.id]?.t||0)+p.ep;
   return`<div style="margin-bottom:8px">`+g.pl.slice().sort((a,b)=>tot(b)-tot(a)).map(p=>{const i=g.pl.indexOf(p),al=p.pk.filter(x=>!gone.includes(x));
     return`<div class="prow">${avatar(p,g,"md")}<div><div class="nm">${esc(p.n)}</div><div class="sub">${p.pk.length?al.map(tokSpan).join("")+` ${al.length} of ${p.pk.length} picks left`:"No picks"}. Tonight ${p.ep}${g.done?.T?"":p.pred?", predicted":""}</div></div><div class="sc">${tot(p)}</div></div>`}).join("")+`</div>`}
@@ -830,10 +904,11 @@ function gameOpts(g){const tvOk=g.ph==="game"&&!g.done?.V&&!g.trib;
   const own=g.owner===S.pid;
   return`<details id="gopts" style="margin-top:6px"><summary>Options</summary><div class="chips" style="margin:6px 0">${own&&AI?`<button class="chip plain ${g.hostOn?"on":""}" id="hoston">Claude hosts</button>`:""}<button class="chip plain ${VOICE()?"on":""}" id="voice">Read aloud on this phone</button>${own&&tvOk?`<button class="chip plain ${g.tv?"on":""}" id="tv">Our judges' table</button>`:""}</div><p class="status">${own?"Claude plays and the episode number can be changed between episodes, on the setup screen.":`${esc(g.pl.find(p=>p.id===g.owner)?.n||"Whoever started the game")} controls the other options.`}</p></details>`}
 function picksBlock(g){const me=g?.pl?.find(p=>p.id===S.pid);const gone=g?outBefore(g.ep):[];
+  if(g&&g.ep<DRAFT&&g.ph!=="rev")return`<div class="panel"><h2>Meet the chefs</h2><p class="status" style="margin:0">Episode 1 is for getting to know the chefs. Everyone drafts 4 chefs after it, before episode 2. Your chefs score from episode 2 on.</p></div>`;
   if(me?.lk&&me.pk.length<4){const sel=S.addSel&&!me.pk.includes(S.addSel)?S.addSel:null;
     return`<div class="panel hot"><h2>Add your other picks (${me.pk.length} of 4)</h2><p>Your picks locked with only ${me.pk.length}. Add the rest of your chefs. Earlier episodes count right away. Once added, a pick can't be removed.</p><div>${me.pk.map(n=>tok(n,gone.includes(n))).join("")}</div><div class="chips" style="margin-top:10px">${CAST.filter(n=>!me.pk.includes(n)).map(n=>`<button class="chip ${sel===n?"on":""}" data-addsel="${esc(n)}" style="color:#2a1205">${tokSpan(n)}${esc(n)}</button>`).join("")}</div><button id="addpk" style="width:100%;margin-top:12px" ${sel?"":"disabled"}>${sel?`Add ${esc(sel)}`:"Tap a chef to add"}</button></div>`}
   if(me?.lk)return`<div class="panel"><p><b>Your picks are locked for the season</b></p><div>${me.pk.map(n=>tok(n,gone.includes(n))).join("")}</div></div>`;
-  return`<div class="panel"><h2>Your picks (${S.picks.length} of 4)</h2><p class="status">Draft up to 4 chefs you think will go far. They lock when your first episode starts.</p><div class="chips">${CAST.map(n=>`<button class="chip ${S.picks.includes(n)?"on":""}" data-pk="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div></div>`}
+  return`<div class="panel"><h2>Your picks (${S.picks.length} of 4)</h2><p class="status">Draft up to 4 chefs you think will go far. They lock when the next episode starts.</p><div class="chips">${CAST.map(n=>`<button class="chip ${S.picks.includes(n)?"on":""}" data-pk="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div></div>`}
 function bind(g,me){
   const on=(id,f)=>{const e=$("#"+id);if(e)e.onclick=ev=>{ev.preventDefault();f(ev)}};
   const all=(sel,f)=>app.querySelectorAll(sel).forEach(b=>b.onclick=ev=>{ev.preventDefault();f(b)});
@@ -855,6 +930,7 @@ function bind(g,me){
   const whb=$("#wh");if(whb)whb.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#whgo")?.click()}};
   const wh=$("#wh");if(wh)wh.oninput=()=>{S.whDraft=wh.value};
   all("[data-pr]",b=>send({t:"pred",c:b.dataset.pr}));
+  all("[data-qp]",b=>send({t:"qp",c:b.dataset.qp}));
   all("[data-tv]",b=>send({t:"tvote",tg:b.dataset.tv}));
   on("reveal",()=>send({t:"reveal"}));
   on("nextep",()=>send({t:"nextep"}));
