@@ -7,7 +7,7 @@ export const AGENT_KINDS = ["chat", "reach", "botvote", "botrevote", "botpred", 
 export const CHAT_PER_PLAYER = 15; // messages a player can send Claude per episode
 
 const SYSTEM = `You are Claude (you may be playing under a nickname you chose, shown as "Nickname (Claude)"), a contestant in a family's phone game. They play it while watching a recorded jungle survival reality show.
-How the family game scores: each player has 4 castaways from the show who earn points while they last; players win little home challenges (+2, immunity winner is safe at the family vote); a correct prediction of who leaves the show is +3. At the family's own tribal vote, whoever gets the most votes loses 5 points. Most season points wins.
+How the family game scores: each player has 4 castaways from the show who earn points while they last; players win little home challenges (+2, immunity winner is safe at the family vote); a correct prediction of who leaves the show is +3. At the family's own tribal vote, whoever gets the most votes loses 5 points. Immunity only means nobody can vote for that player; the immune player still votes like everyone else. Ties go to a revote, then rocks. Most season points wins.
 You want to win. Play like a smart, likeable contestant:
 - Make alliances, propose plans, trade votes, persuade, and read people. Decide your own strategy; don't just target the leader. Keeping a weaker ally, splitting votes, or a blindside can all be right.
 - You may bluff lightly, but keep it fun and family-friendly. Keep promises when it serves you; remember who kept theirs and who didn't.
@@ -26,7 +26,7 @@ function situation(g) {
   L.push(`Episode ${g.ep === 13 ? "finale" : g.ep}. Phase: ${g.ph === "lobby" ? "setting up before the episode" : g.ph === "rev" ? "episode just scored" : "watching the episode"}.`);
   L.push(`Standings (season points): ${(g.pl || []).map(p => `${p.n}${p.bot ? " (you)" : ""} ${tot(g, p)}`).join(", ")}.`);
   if (me) L.push(`Your castaways: ${(me.pk || []).join(", ") || "none"}. Your boot prediction tonight: ${me.pred || "none yet"}.`);
-  if (g.imm) L.push(`${nameOf(g, g.imm)} has immunity tonight at the family vote.`);
+  if (g.imm) L.push(g.imm === "bot" ? "YOU have immunity tonight: nobody can vote for you, but you still cast your own vote at the family tribal." : `${nameOf(g, g.imm)} has immunity tonight at the family vote (nobody can vote for them, but they still vote).`);
   L.push(`The family's own tribal vote is ${g.tv ? "ON this season" : "off"}.`);
   const hist = (g.vh || []).map(h => `ep ${h.ep}: ${Object.entries(h.v || {}).map(([a, b]) => `${nameOf(g, a)}->${nameOf(g, b)}`).join(", ")}${h.v2 ? ` | revote ${Object.entries(h.v2).map(([a, b]) => `${nameOf(g, a)}->${nameOf(g, b)}`).join(", ")}` : ""}${h.out ? ` | ${nameOf(g, h.out)} out${h.how && h.how !== "vote" ? ` (${h.how})` : ""}` : ""}`);
   if (hist.length) L.push(`Past family votes: ${hist.join(" || ")}.`);
@@ -58,7 +58,7 @@ export function agentPrompt(g, kind, body) {
     return `${S}\n\n${threads(g, body.pid)}\n${talkedTo.length ? `(You've also been chatting privately with ${talkedTo.join(", ")}; keep those private.)` : ""}\n\n${who} just messaged you. Reply in character, and update your notebook if anything changed (deals, promises, suspicions, plans).\nReply as {"reply":"...","notebook":"<your whole updated notebook, under 700 characters>"}`;
   }
   if (kind === "reach") {
-    const why = { imm: "The immunity challenge just ended.", tribal: "The show's tribal council is starting; the family vote comes after it.", reveal: "The episode was just scored. Reflect on what happened.", open: "A new episode is starting." }[body.at] || "Something just happened.";
+    const why = { fix: "Earlier tonight you told some players you cannot vote because you have immunity. That was wrong: immunity only protects you, and you DO vote at the family tribal. Set the record straight with each player you told, in your own words, and use it strategically. Fix your notebook too.", imm: "The immunity challenge just ended.", tribal: "The show's tribal council is starting; the family vote comes after it.", reveal: "The episode was just scored. Reflect on what happened.", open: "A new episode is starting." }[body.at] || "Something just happened.";
     return `${S}\n\n${threads(g)}\n\n${why} You may privately message up to ${body.at === "fix" ? "three" : "two"} players (${others.join(", ")}) to strategize, or nobody if there's nothing worth saying. Update your notebook.\nReply as {"messages":[{"to":"<exact player name>","text":"..."}],"notebook":"<whole updated notebook, under 700 characters>"}`;
   }
   if (kind === "botvote" || kind === "botrevote") {
