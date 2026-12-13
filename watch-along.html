@@ -313,7 +313,7 @@ const alive=()=>CAST.filter(n=>!outBefore(H.ep).includes(n));
 /* ---------- computer player ("Claude") ---------- */
 const BOT="bot",bot=()=>pl(BOT),pick1=a=>a[rnd(a.length)];
 const QUIP={vote:["Nothing personal. It's a numbers game.","The leader has a target on their back. I'm just holding the bow.","I was told there would be snacks at tribal."],won:["Calculated. Mostly.","I'd like to thank my circuits.","Beginner's luck. Every single time."],out:["The tribe has spoken. Rude.","I'll be on the jury. Remember that.","Fine. I'll go sit with Exile Island."]};
-function addBot(){if(bot()||H.pl.length>=8)return;H.pl.push({id:BOT,n:"Claude",bot:1,pk:shuffle(alive()).slice(0,4),lk:0,ak:0,ep:0,pred:null,lines:[]});log("Claude (computer player) joined and drafted "+bot().pk.join(", "))}
+function addBot(){if(bot()||H.pl.length>=8)return;H.pl.push({id:BOT,n:"Claude",bot:1,pk:shuffle(alive()).slice(0,4),lk:0,ak:0,ep:0,pred:null,lines:[]});log("Claude (computer player) joined and drafted "+bot().pk.join(", "));aiBot("botname")}
 function botPredict(){const b=bot();if(b)b.pred=pick1(fin()?CAST.filter(n=>!outBefore(13).includes(n)):alive())}
 function botChallenge(c){const b=bot();if(!b||c.res[BOT]!=null)return;
   if(!c.botAt)c.botAt=c.at+({tap:c.d+600+rnd(2500),mem:12000+rnd(20000),puz:20000+rnd(50000)})[c.type];
@@ -323,7 +323,7 @@ function botChallenge(c){const b=bot();if(!b||c.res[BOT]!=null)return;
   else{const ms=c.botAt-c.at;c.res[BOT]=ms;c.raw[BOT]=ms}
   if(H.pl.every(x=>c.res[x.id]!=null))endCh();pub()}
 function botVote(t){const b=bot();if(!b)return;const el=H.pl.filter(x=>x.id!==BOT&&x.id!==H.imm);if(!el.length)return;
-  const tot=p=>(H.sea[p.id]?.t||0)+p.ep;const mx=Math.max(...el.map(tot));t.v[BOT]=pick1(el.filter(p=>tot(p)===mx)).id;log(`Claude: "${pick1(QUIP.vote)}"`)}
+  const tot=p=>(H.sea[p.id]?.t||0)+p.ep;const mx=Math.max(...el.map(tot));t.v[BOT]=pick1(el.filter(p=>tot(p)===mx)).id;log(`${bot()?.n||"Claude"}: "${pick1(QUIP.vote)}"`)}
 const OWNER_ONLY=["moment","twist","reveal","nextep","finres"];
 function act(p,a){const ph=H.ph;
   if((OWNER_ONLY.includes(a.t)||(a.t==="lobby"&&["ep","go","tv","bot","rm"].includes(a.k)))&&p.id!==H.owner)return;
@@ -372,7 +372,7 @@ function startCh(slot){const type=["tap","mem","puz"][rnd(3)];const c={id:Date.n
 function endCh(){const c=H.ch;if(!c||c.done)return;c.done=1;const ent=Object.entries(c.res).filter(([,v])=>v<1e12).sort((a,b)=>a[1]-b[1]);
   const top=ent.length&&!(ent[1]&&ent[1][1]===ent[0][1])?pl(ent[0][0]):null;
   const how=w=>c.type==="tap"?`${(c.raw[w.id]/1000).toFixed(3)}s`:c.type==="mem"?`${c.raw[w.id]} in a row`:`${(c.raw[w.id]/1000).toFixed(1)}s`;
-  if(top){top.ep+=CH;top.lines.push(`Won the ${SLOTN[c.slot]} challenge: +${CH}`);if(c.slot==="I"){H.imm=top.id;aiBot("reach",{at:"imm"})}c.win=top.id;if(top.id===BOT)log(`Claude: "${pick1(QUIP.won)}"`);log(`${top.n} wins the ${SLOTN[c.slot]} challenge (${how(top)}): +${CH}`);hostSay("ch",`${top.n} won the ${SLOTN[c.slot]} challenge, a ${CHN[c.type].toLowerCase()} challenge, with ${how(top)}`)}
+  if(top){top.ep+=CH;top.lines.push(`Won the ${SLOTN[c.slot]} challenge: +${CH}`);if(c.slot==="I"){H.imm=top.id;aiBot("reach",{at:"imm"})}c.win=top.id;if(top.id===BOT)log(`${bot()?.n||"Claude"}: "${pick1(QUIP.won)}"`);log(`${top.n} wins the ${SLOTN[c.slot]} challenge (${how(top)}): +${CH}`);hostSay("ch",`${top.n} won the ${SLOTN[c.slot]} challenge, a ${CHN[c.type].toLowerCase()} challenge, with ${how(top)}`)}
   else log(`Nobody won the ${SLOTN[c.slot]} challenge${c.type==="puz"?`. It was ${c.ans}`:""}`)}
 const LIM={tap:20000,mem:120000,puz:90000};
 const SLOTN={R:"reward",I:"immunity",B:"bonus"},cap=w=>w[0].toUpperCase()+w.slice(1);
@@ -403,7 +403,7 @@ function readVotes(){const t=H.trib,r2=t.round===2,V=r2?t.v2:t.v;const cnt={},re
     if(out){const p=pl(out);const tot=(H.sea[p.id]?.t||0)+p.ep;const n=Math.max(0,Math.min(SNUFF,tot));p.ep-=n;
       p.lines.push(`${how==="rocks"?"Drew the purple rock":how==="fire"?"Lost the tiebreaker":"Voted out"} at our tribal: −${n}`);
       log(how==="rocks"?`Deadlock. ${p.n} drew the purple rock and is out of our tribal`:how==="fire"?`Deadlock with nobody left to draw rocks. ${p.n} lost the tiebreaker`:`${p.n} is voted out at our tribal${r2?" on the revote":""}`);
-      if(p.id===BOT)log(`Claude: "${pick1(QUIP.out)}"`)}
+      if(p.id===BOT)log(`${bot()?.n||"Claude"}: "${pick1(QUIP.out)}"`)}
     H.vh=(H.vh||[]).concat([{ep:H.ep,v:Object.assign({},t.v),v2:t.v2?Object.assign({},t.v2):undefined,out,how}]).slice(-4)}
   speakVotes(t);t.doneAt=Date.now()+t.reads.length*1800+2200+(t.res.how==="rocks"||t.res.how==="fire"?2500:0)}
 function botRevote(t){const tot=p=>(H.sea[p.id]?.t||0)+p.ep;const c=t.tied.map(pl).filter(Boolean);if(!c.length)return;const mxs=Math.max(...c.map(tot));t.v2[BOT]=pick1(c.filter(p=>tot(p)===mxs)).id}
@@ -422,7 +422,7 @@ function reveal(){const K=fin()?null:keys().eps[H.ep];const res={};
   res._out=K?K.out:H.fres?[H.fres.win]:[];H.rv=res;H.ph="rev";log("Episode revealed");
   hostSay("recap",`Tonight: ${H.pl.map(p=>`${p.n} scored ${res[p.id].total}, season ${H.sea[p.id].t}`).join("; ")}. ${K?`On the show, ${K.out.join(" and ")} went home`:`${H.fres.win} won the season`}`)}
 function startEp(){for(const p of H.pl){Object.assign(p,{ep:0,pred:null,pred2:null,predWhy:null,lines:[]});if(!p.lk&&p.pk.length){p.lk=1;let b=0;for(let e=1;e<H.ep;e++)b+=pickPts(p.pk,e).pts;seaOf(p).t+=b;if(b)log(`${p.n}'s picks are locked: +${b} for earlier episodes`)}}
-  Object.assign(H,{ph:"game",done:{},tw2:0,pitch:{},ch:null,imm:null,trib:null,rv:null,fres:null,host:null});if(bot()&&AI)aiBot("botpred");else botPredict();log(fin()?"Finale started":`Episode ${H.ep} started`);pub();hostSay("open")}
+  Object.assign(H,{ph:"game",done:{},tw2:0,pitch:{},ch:null,imm:null,trib:null,rv:null,fres:null,host:null});if(bot()&&AI)aiBot("botpred");else botPredict();if(bot()&&!bot().named)aiBot("botname");log(fin()?"Finale started":`Episode ${H.ep} started`);pub();hostSay("open")}
 function send(a){return mutate(()=>{const me=pl(S.pid);if(me)act(me,a);else if(/^(reveal|nextep|finres|lobby)$/.test(a.t))act({id:"_x",n:"",ep:0,lines:[]},a)})}
 
 /* ---------- Claude as host (optional; needs the Cloudflare function at api/host) ---------- */

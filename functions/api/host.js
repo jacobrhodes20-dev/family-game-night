@@ -46,7 +46,7 @@ You are an original host character. Never name, quote or imitate any real TV hos
 You do NOT know what happens on the real show. Never guess, hint at or mention any real result, castaway's fate or future episode. Talk only about the family's own game, using only the facts given.
 Reply with JSON only: {"host": "...", "player": "..."}.
 "host": one to three short spoken sentences, no emoji, no quotation marks inside.
-"player": only if a computer player named Claude is in the game and the moment involves it, one short cheeky line in Claude's own voice; otherwise "".`;
+"player": only if the computer player (shown as "Name (Claude)") is in the game and the moment involves it, one short cheeky line in its own voice; otherwise "".`;
 
 function facts(g, kind) {
   const tot = p => (g.sea?.[p.id]?.t || 0) + (g.ph === "game" ? p.ep || 0 : 0);
@@ -136,7 +136,7 @@ export async function onRequestPost({ request, env }) {
     const a = g.ai && g.ai.ep === g.ep ? g.ai : { ep: g.ep, n: 0 };
     g.ai = { ep: g.ep, n: a.n + 1 };
     g.host = hostLine; g.hostAt = Date.now(); g.hostKind = kind;
-    if (playerLine && (g.pl || []).some(p => p.bot)) { g.log = [`Claude: "${playerLine}"`].concat(g.log || []).slice(0, 6); }
+    if (playerLine && (g.pl || []).some(p => p.bot)) { g.log = [`${(g.pl || []).find(p => p.bot).n}: "${playerLine}"`].concat(g.log || []).slice(0, 6); }
     g.v = (g.v || 0) + 1;
     if (await putNode(path, t, etag, { s: JSON.stringify(g) })) return json({ ok: true, host: hostLine });
     ({ etag, val } = await getNode(path, t));

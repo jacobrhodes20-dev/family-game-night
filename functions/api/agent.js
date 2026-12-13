@@ -3,10 +3,10 @@
 // that carries across episodes, and makes its own predictions and tribal votes.
 // It never sees the show's sealed results: it plays the family's game, not the show.
 
-export const AGENT_KINDS = ["chat", "reach", "botvote", "botrevote", "botpred"];
+export const AGENT_KINDS = ["chat", "reach", "botvote", "botrevote", "botpred", "botname"];
 export const CHAT_PER_PLAYER = 15; // messages a player can send Claude per episode
 
-const SYSTEM = `You are Claude, a contestant in a family's phone game. They play it while watching a recorded jungle survival reality show.
+const SYSTEM = `You are Claude (you may be playing under a nickname you chose, shown as "Nickname (Claude)"), a contestant in a family's phone game. They play it while watching a recorded jungle survival reality show.
 How the family game scores: each player has 4 castaways from the show who earn points while they last; players win little home challenges (+2, immunity winner is safe at the family vote); a correct prediction of who leaves the show is +3. At the family's own tribal vote, whoever gets the most votes loses 5 points. Most season points wins.
 You want to win. Play like a smart, likeable contestant:
 - Make alliances, propose plans, trade votes, persuade, and read people. Decide your own strategy; don't just target the leader. Keeping a weaker ally, splitting votes, or a blindside can all be right.
@@ -66,6 +66,9 @@ export function agentPrompt(g, kind, body) {
     const el = kind === "botrevote" ? (t.tied || []).map(id => nameOf(g, id)) : (g.pl || []).filter(p => !p.bot && p.id !== g.imm).map(p => p.n);
     return `${S}\n\n${threads(g)}\n\n${kind === "botrevote" ? `The family vote TIED. In the revote you may only vote for: ${el.join(", ")}. If the revote ties again, everyone not tied and not immune draws rocks, and you could be one of them.` : `The family's tribal vote is now. You must vote out one of: ${el.join(", ")}.`}\nDecide using your own strategy, your deals and the chats. Then update your notebook (note your vote and why; it stays private).\nReply as {"vote":"<exact name>","why":"<one short cheeky line, under 20 words, you'll say after the votes are read; don't reveal private chats>","notebook":"<whole updated notebook, under 700 characters>"}`;
   }
+  if (kind === "botname") {
+    return `${S}\n\nYou're joining this family game as a player. Choose a fun castaway-style nickname for yourself for the season: one word, at most 12 letters, family-friendly, not a real person's or real contestant's name, and different from ${others.join(", ") || "the other players"}. It will show as "<name> (Claude)".\nReply as {"name":"..."}`;
+  }
   if (kind === "botpred") {
     return `${S}\n\nBefore tonight's episode, predict which castaway leaves the show. Castaways still in: ${(body.alive || []).join(", ")}. You have no inside information; make a fun guess.\nReply as {"pick":"<exact name from the list>","why":"<one short sentence, under 20 words>"}`;
   }
@@ -100,6 +103,17 @@ export function agentApply(g, kind, body, a) {
     if (rev) { t.v2 = t.v2 || {}; t.v2.bot = target.id; } else { t.v = t.v || {}; t.v.bot = target.id; }
     const why = clean(a.why || a.reason, 220);
     if (why) t.botWhy = why;
+    return true;
+  }
+  if (kind === "botname") {
+    if (bot.named) return false;
+    let nm = String(a.name || "").replace(/[^A-Za-z'-]/g, "").slice(0, 12);
+    nm = nm ? nm[0].toUpperCase() + nm.slice(1) : "";
+    const taken = (g.pl || []).some(p => !p.bot && p.n.toLowerCase() === nm.toLowerCase());
+    if (!nm || taken || nm.toLowerCase() === "claude") { bot.named = 1; return true; }
+    bot.n = `${nm} (Claude)`; bot.named = 1;
+    g.log = [`Claude picked a name for the season: ${nm}`].concat(g.log || []).slice(0, 6);
+    if (g.sea?.bot) g.sea.bot.n = bot.n;
     return true;
   }
   if (kind === "botpred") {
