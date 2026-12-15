@@ -280,7 +280,7 @@ function mutate(fn){if(!DBX||!S.code)return Promise.resolve();
   return DBX.tx(S.code,g=>{S.aiKind=null;S.aiBots=[];if(!g)return null;H=g;H.pl=H.pl||[];H.log=H.log||[];H.done=H.done||{};H.sea=H.sea||{};try{fn()}catch(e){console.warn(e)}H.v=(H.v||0)+1;if(!(H.appv>=APPV))H.appv=APPV;return H})
     .then(r=>{if(r?.committed){if(S.aiKind){const k=S.aiKind;S.aiKind=null;callHost(k)}if(S.aiBots?.length){const q=S.aiBots;S.aiBots=[];for(const [k,x] of q)callBot(k,x)}}return r})
     .catch(e=>{console.warn(e);setStatus("Couldn't save that. Check the internet and try again.")})}
-const APPV=20261213.2;
+const APPV=20261214.1;
 const newCode=()=>Array.from({length:4},()=>"BCDFGHJKLMNPRSTVWXZ"[rnd(19)]).join("");
 function joinMe(){let p=pl(S.pid);
   if(!p&&S.name&&H.pl.some(x=>!x.bot&&x.n.trim().toLowerCase()===S.name.trim().toLowerCase())){S.dup=true;return}
@@ -353,7 +353,8 @@ function act(p,a){const ph=H.ph;
   else if(a.t==="lock"&&H.ph!=="lobby"&&!p.lk&&p.pk.length){p.lk=1;let b=0;for(let e=1;e<H.ep;e++)b+=pickPts(p.pk,e).pts;seaOf(p).t+=b;seaOf(p).n=p.n;log(`${p.n} joined late and locked their picks${b?`: +${b} for earlier episodes`:""}`)}
   else if(a.t==="addpk"&&p.lk&&CAST.includes(a.c)&&!p.pk.includes(a.c)&&p.pk.length<4){p.pk.push(a.c);const upto=H.ph==="rev"?H.ep:H.ep-1;let b=0;for(let e=1;e<=upto;e++)b+=pickPts([a.c],e).pts;seaOf(p).t+=b;seaOf(p).n=p.n;log(`${p.n} added ${a.c} to their picks${b?`: +${b} for earlier episodes`:""}`)}
   else if(a.t==="dm"&&H.pl.some(x=>x.bot)){const x=String(a.x||"").replace(/\s+/g," ").trim().slice(0,240);if(x){H.dm=H.dm||{};const th=(H.dm[p.id]=H.dm[p.id]||[]);th.push({f:"p",t:x,at:Date.now(),ep:H.ep});if(th.length>40)th.splice(0,th.length-40);aiBot("chat")}}
-  else if(a.t==="pred2"&&ph==="game"&&H.tw2&&!H.done.T2&&alive().includes(a.c))p.pred2=a.c;
+  else if(a.t==="ppair"&&ph==="game"&&H.pairs&&!H.done.T){const pr=H.pairs[a.i|0];if(pr){p.pred=pr[0];p.pred2=pr[1]}}
+  else if(a.t==="pred2"&&ph==="game"&&H.tw2&&!H.pairs&&!H.done.T2&&alive().includes(a.c))p.pred2=a.c;
   else if(a.t==="twist"&&ph==="game")twist(a.k,p);
   else if(a.t==="res"&&H.ch&&a.id===H.ch.id&&H.ch.res[p.id]==null){const c=H.ch;let v=1e12;
     if(c.type==="tap")v=a.early?1e12:Math.max(0,a.ms|0);
@@ -381,7 +382,7 @@ function twist(k,p){
 function moment(m,p){
   if(m==="R"||m==="I"){if(H.ch&&!H.ch.done)endCh();startCh(m);log(`${p.n} started the ${SLOTN[m]} challenge: ${CHN[H.ch.type]}`)}
   if(m==="Rs"){H.done.R=1;log(`${p.n} skipped the reward challenge`);return}
-  if(m==="T"){if(H.ch&&!H.ch.done)endCh();if(bot()&&!bot().pred)botPredict();aiBot("reach",{at:"tribal"});H.done.T=1;log(`${p.n} locked everyone's prediction for tribal`);hostSay("tribal")}
+  if(m==="T"){if(H.ch&&!H.ch.done)endCh();if(bot()&&!bot().pred)botPredict();aiBot("reach",{at:"tribal"});H.done.T=1;if(H.pairs)H.done.T2=1;log(`${p.n} locked everyone's prediction for tribal`);hostSay("tribal")}
   if(m==="T2"){if(!H.tw2)return;if(H.ch&&!H.ch.done)endCh();H.done.T2=1;log(`${p.n} locked everyone's second-tribal prediction`);H.done.T2=1;return}
   if(m==="V"){H.done.V=1;const el=H.pl.filter(x=>x.id!==H.imm);H.trib={v:{},stage:"vote",reads:[],res:null};if(bot()&&AI){H.trib.botDue=Date.now()+25000;aiBot("botvote")}else botVote(H.trib);log("Our tribal council: everyone vote");if(el.length<2||H.pl.every(x=>H.trib.v[x.id]||!H.pl.some(y=>y.id!==x.id&&y.id!==H.imm)))readVotes()}
   H.done[m]=1}
@@ -509,7 +510,7 @@ function reveal(){const K=fin()?null:keys().eps[H.ep];const res={};
   res._out=K?K.out:H.fres?[H.fres.win]:[];H.rv=res;H.ph="rev";log("Episode revealed");
   hostSay("recap",`Tonight: ${H.pl.map(p=>`${p.n} scored ${res[p.id].total}, season ${H.sea[p.id].t}`).join("; ")}. ${K?`On the show, ${K.out.join(" and ")} went home`:`${H.fres.win} won the season`}`)}
 function startEp(){for(const p of H.pl){Object.assign(p,{ep:0,pred:null,pred2:null,predWhy:null,lines:[]});if(!p.lk&&p.pk.length){p.lk=1;let b=0;for(let e=1;e<H.ep;e++)b+=pickPts(p.pk,e).pts;seaOf(p).t+=b;if(b)log(`${p.n}'s picks are locked: +${b} for earlier episodes`)}}
-  Object.assign(H,{ph:"game",done:{},tw2:0,pitch:{},ch:null,imm:null,trib:null,rv:null,fres:null,host:null});if(bot()&&AI)aiBot("botpred");else botPredict();if(bot()&&!bot().named)aiBot("botname");log(fin()?"Finale started":`Episode ${H.ep} started`);pub();hostSay("open")}
+  Object.assign(H,{ph:"game",done:{},tw2:0,pairs:null,pitch:{},ch:null,imm:null,trib:null,rv:null,fres:null,host:null});if(bot()&&AI)aiBot("botpred");else botPredict();if(bot()&&!bot().named)aiBot("botname");log(fin()?"Finale started":`Episode ${H.ep} started`);pub();hostSay("open")}
 function send(a){return mutate(()=>{const me=pl(S.pid);if(me)act(me,a);else if(/^(reveal|nextep|finres|lobby)$/.test(a.t))act({id:"_x",n:"",ep:0,lines:[]},a)})}
 
 /* ---------- Claude as host (optional; needs the Cloudflare function at api/host) ---------- */
@@ -703,7 +704,7 @@ function render(){
     main=chatPanel(g,me)+(own?setupPanel(g)+picksBlock(g)
     :`<div class="panel"><p><b>Waiting for ${esc(g.pl.find(p=>p.id===g.owner)?.n)} to start the episode.</b></p><p class="mute">${g.pl.length} in: ${g.pl.map(p=>esc(p.n)).join(", ")}.</p></div>${picksBlock(g)}`);
   }else if(g.ph==="game"){
-    const d=g.done,ms=[["R","Reward challenge",d.R],["I","Immunity challenge",d.I],["T","Tribal council",d.T]].concat(g.tw2?[["T2","Second tribal",d.T2]]:[]).concat(g.tv?[["V","Our tribal",d.V]]:[]);
+    const d=g.done,ms=[["R","Reward challenge",d.R],["I","Immunity challenge",d.I],["T","Tribal council",d.T]].concat(g.tw2&&!g.pairs?[["T2","Second tribal",d.T2]]:[]).concat(g.tv?[["V","Our tribal",d.V]]:[]);
     const nextIdx=ms.findIndex(m=>!m[2]);
     const mom=`<div class="moments" style="--n:${ms.length}">${ms.map(([k,n,dn],i)=>`<button class="${dn?"lit":i===nextIdx?"next":""}" data-mo="${k}" ${dn||!own||(k==="V"&&(!d.T||(g.tw2&&!d.T2)))?"disabled":""}><span class="torch" aria-hidden="true"><canvas class="fire" width="80" height="128"></canvas></span>${esc(n)}<small>${dn?"done":own?"tap when it starts":"waiting"}</small></button>`).join("")}</div>${own?"":`<p class="status" style="margin:-4px 0 10px">${esc(g.pl.find(p=>p.id===g.owner)?.n||"Whoever started the game")} starts each moment. Your phone lights up when it begins.</p>`}<details class="twists" id="twd" ${own?"":"hidden"}><summary>Twists</summary><p class="status" style="margin:0 0 8px">Use these only when the show does something unusual.</p><div class="chips">
       <button class="chip plain" data-tw="t2" ${g.tw2||g.ep===13?"disabled":""}>${g.tw2?"Second tribal is on":"Second tribal council"}</button>
@@ -718,9 +719,12 @@ function render(){
       else if(c.type==="mem")live=`<div class="panel" style="border:3px solid var(--torch)"><p class="disp" style="font-size:20px">${t}</p><p id="memmsg">Watch the colors flash, then tap them back in order. Each round adds one.</p><div class="pads">${PADS.map((x,i)=>`<button class="pad" data-pad="${i}" style="background:${x[0]}" aria-label="${x[1]}" disabled></button>`).join("")}</div><button id="memgo" style="margin-top:12px;width:100%">I'm ready</button></div>`}
     else if(c&&c.done){const w=g.pl.find(p=>p.id===c.win);live=`<div class="panel winrow">${w?avatar(w,g,"md"):""}<p style="margin:0">${w?`<b>${esc(w.n)}</b> won the ${SLOTN[c.slot]} challenge.`:`Nobody won the ${SLOTN[c.slot]} challenge.`}${c.slot==="I"&&w&&g.tv?" They're safe at our tribal.":""}</p></div>`}
     const cast=g.ep===13?CAST.filter(n=>!outBefore(13).includes(n)):CAST.filter(n=>!outBefore(g.ep).includes(n));
-    const pred=d.T?`<div class="panel"><p style="margin:0">Your prediction: <b>${me.pred?esc(me.pred):"none"}</b>. Locked.</p></div>`
+    const prn=(x,y)=>`${esc(x)} & ${esc(y)}`;
+    const pred=g.pairs?(d.T?`<div class="panel"><p style="margin:0">Your pair: <b>${me.pred&&me.pred2?prn(me.pred,me.pred2):"none"}</b>. Locked.</p></div>`
+      :`<div class="panel"><h2>Which pair goes home tonight?</h2><p class="status">A pair leaves together. Change it any time before someone taps Tribal council. Right: +${PRED} for each of them, so +${PRED*2}.</p><div class="chips">${g.pairs.map((pr,i)=>`<button class="chip ${me.pred===pr[0]&&me.pred2===pr[1]?"on":""}" data-ppair="${i}">${tokSpan(pr[0])}${tokSpan(pr[1])}${prn(pr[0],pr[1])}</button>`).join("")}</div></div>`)
+    :d.T?`<div class="panel"><p style="margin:0">Your prediction: <b>${me.pred?esc(me.pred):"none"}</b>. Locked.</p></div>`
       :`<div class="panel"><h2>${g.ep===13?"Who wins the season?":"Who goes home tonight?"}</h2><p class="status">Change it any time before someone taps Tribal council. Right: +${PRED}.</p><div class="chips">${cast.map(n=>`<button class="chip ${me.pred===n?"on":""}" data-pr="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div></div>`;
-    const pred2=!g.tw2?"":d.T2?`<div class="panel"><p style="margin:0">Your second-tribal prediction: <b>${me.pred2?esc(me.pred2):"none"}</b>. Locked.</p></div>`
+    const pred2=!g.tw2||g.pairs?"":d.T2?`<div class="panel"><p style="margin:0">Your second-tribal prediction: <b>${me.pred2?esc(me.pred2):"none"}</b>. Locked.</p></div>`
       :`<div class="panel"><h2>Who goes home at the second tribal?</h2><p class="status">Locks when someone taps Second tribal. Right: +${PRED}.</p><div class="chips">${cast.map(n=>`<button class="chip ${me.pred2===n?"on":""}" data-pr2="${esc(n)}">${tokSpan(n)}${esc(n)}</button>`).join("")}</div></div>`;
     const whisper=chatPanel(g,me);
     let trib="";const t=g.trib;
@@ -796,6 +800,7 @@ function bind(g,me){
   const whb=$("#wh");if(whb)whb.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#whgo")?.click()}};
   const wh=$("#wh");if(wh)wh.oninput=()=>{S.whDraft=wh.value};
   all("[data-pr]",b=>send({t:"pred",c:b.dataset.pr}));
+  all("[data-ppair]",b=>send({t:"ppair",i:+b.dataset.ppair}));
   all("[data-tv]",b=>send({t:"tvote",tg:b.dataset.tv}));
   on("reveal",()=>send({t:"reveal"}));
   on("nextep",()=>send({t:"nextep"}));
