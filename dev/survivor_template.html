@@ -280,7 +280,7 @@ function mutate(fn){if(!DBX||!S.code)return Promise.resolve();
   return DBX.tx(S.code,g=>{S.aiKind=null;S.aiBots=[];if(!g)return null;H=g;H.pl=H.pl||[];H.log=H.log||[];H.done=H.done||{};H.sea=H.sea||{};try{fn()}catch(e){console.warn(e)}H.v=(H.v||0)+1;if(!(H.appv>=APPV))H.appv=APPV;return H})
     .then(r=>{if(r?.committed){if(S.aiKind){const k=S.aiKind;S.aiKind=null;callHost(k)}if(S.aiBots?.length){const q=S.aiBots;S.aiBots=[];for(const [k,x] of q)callBot(k,x)}}return r})
     .catch(e=>{console.warn(e);setStatus("Couldn't save that. Check the internet and try again.")})}
-const APPV=20261214.2;
+const APPV=20261215.1;
 const newCode=()=>Array.from({length:4},()=>"BCDFGHJKLMNPRSTVWXZ"[rnd(19)]).join("");
 function joinMe(){let p=pl(S.pid);
   if(!p&&S.name&&H.pl.some(x=>!x.bot&&x.n.trim().toLowerCase()===S.name.trim().toLowerCase())){S.dup=true;return}
@@ -492,7 +492,7 @@ function readVotes(){const t=H.trib,r2=t.round===2,V=r2?t.v2:t.v;const cnt={},re
     t.res={tie:!!t.tied,tied:t.tied||[],out,how,round:t.round||1};
     if(out){const p=pl(out);const tot=(H.sea[p.id]?.t||0)+p.ep;const n=Math.max(0,Math.min(SNUFF,tot));p.ep-=n;
       p.lines.push(`${how==="coin"?"Lost the coin toss":"Voted out"} at our tribal: −${n}`);
-      log(how==="coin"?`Deadlock. Coin toss: ${p.n} lost and is out of our tribal`:`${p.n} is voted out at our tribal${r2?" on the revote":""}`);
+      log(how==="coin"?`Deadlock. Coin toss: ${p.n} lost and loses ${n} points (still in the game)`:`${p.n} is voted out at our tribal${r2?" on the revote":""} and loses ${n} points (still in the game)`);
       if(p.id===BOT)log(`${bot()?.n||"Claude"}: "${pick1(QUIP.out)}"`)}
     H.vh=(H.vh||[]).concat([{ep:H.ep,v:Object.assign({},t.v),v2:t.v2?Object.assign({},t.v2):undefined,out,how}]).slice(-4)}
   speakVotes(t);t.doneAt=Date.now()+VEND(t.reads.length)+(t.res.how==="coin"?3000:0)}
@@ -738,7 +738,7 @@ function render(){
       else{const el=Date.now()-t.at,nv=t.reads.length,shown=t.reads.filter((r,i)=>el>VT(i,nv)),tal={};shown.forEach(id=>tal[id]=(tal[id]||0)+1);
         const wait=t.stage==="read"&&shown.length<nv?`<p class="status" style="text-align:center;margin:10px 0 0">${shown.length?shown.length===nv-1&&nv>1?"Last vote…":"Next vote…":"I'll read the votes…"}</p>`:"";
         const tally=shown.length?`<div class="chips" style="margin-top:10px">${Object.entries(tal).sort((a,b)=>b[1]-a[1]).map(([id,c])=>`<span class="chip plain" style="cursor:default">${esc(g.pl.find(p=>p.id===id)?.n)}: ${c}</span>`).join("")}</div>`:"";
-        trib=`<div class="panel"><h2>${t.round===2?"Reading the revote":"Reading the votes"}</h2><div class="votes">${shown.map((id,i)=>`<div class="vote${el-VT(i,nv)<650?" new":""}"><small>Vote ${i+1}</small><span class="vrow">${avatar(g.pl.find(p=>p.id===id),g,"sm")}${esc(g.pl.find(p=>p.id===id)?.n)}</span></div>`).join("")}</div>${wait}${tally}${t.res?.next==="revote"&&Date.now()-t.at>VEND(t.reads.length)-1500?`<p class="verdict">It's a tie! Revote coming up.</p>`:""}${t.stage==="done"?`<p class="verdict">${t.res.out?(t.res.how==="coin"?`Deadlock. ${esc(g.pl.find(p=>p.id===t.res.out)?.n)} lost the coin toss and is out tonight.`:`${esc(g.pl.find(p=>p.id===t.res.out)?.n)} is voted out tonight${t.res.round===2?" on the revote":""}.`):"Nobody voted."}</p>${t.botWhy?`<p class="status" style="margin-top:6px">Claude: “${esc(t.botWhy)}”</p>`:""}`:""}</div>`}}
+        trib=`<div class="panel"><h2>${t.round===2?"Reading the revote":"Reading the votes"}</h2><div class="votes">${shown.map((id,i)=>`<div class="vote${el-VT(i,nv)<650?" new":""}"><small>Vote ${i+1}</small><span class="vrow">${avatar(g.pl.find(p=>p.id===id),g,"sm")}${esc(g.pl.find(p=>p.id===id)?.n)}</span></div>`).join("")}</div>${wait}${tally}${t.res?.next==="revote"&&Date.now()-t.at>VEND(t.reads.length)-1500?`<p class="verdict">It's a tie! Revote coming up.</p>`:""}${t.stage==="done"?`<p class="verdict">${t.res.out?(t.res.how==="coin"?`Deadlock. ${esc(g.pl.find(p=>p.id===t.res.out)?.n)} lost the coin toss and loses ${SNUFF} points. Everyone keeps playing.`:`${esc(g.pl.find(p=>p.id===t.res.out)?.n)} is voted out tonight${t.res.round===2?" on the revote":""} and loses ${SNUFF} points. Everyone keeps playing.`):"Nobody voted."}</p>${t.botWhy?`<p class="status" style="margin-top:6px">Claude: “${esc(t.botWhy)}”</p>`:""}`:""}</div>`}}
     const canReveal=d.T&&(!g.tw2||d.T2)&&(!g.tv||g.trib?.stage==="done");
     const rev=canReveal&&own?`<button id="reveal" style="width:100%;margin-bottom:12px">${g.ep===13?"Enter the winner":"Reveal the episode"}</button>`:"";
     const late=me.lk||me.bot?"":`<div class="panel hot"><h2>You joined mid-episode</h2><p>Pick your 4 castaways below, then lock them in. You'll get points for earlier episodes right away, and tonight's pick points at the reveal.</p><button id="lockpk" ${S.picks.length?"":"disabled"} style="width:100%">Lock in my picks (${S.picks.length} of 4)</button></div>${picksBlock(g)}`;

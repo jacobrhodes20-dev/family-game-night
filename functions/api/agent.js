@@ -60,8 +60,9 @@ function situation(g) {
   if (tc && g.adv) L.push(`${g.adv === "bot" ? "YOU have" : `${nameOf(g, g.adv)} has`} the Quickfire advantage tonight.`);
   if (tc && g.bottom?.length) L.push(`On the bottom tonight (the only players who can be voted for): ${g.bottom.map(id => id === "bot" ? "YOU" : nameOf(g, id)).join(" and ")}.`);
   L.push(tc ? `The family's own judges' table vote is ${g.tv ? "ON this season" : "off"}.` : `The family's own tribal vote is ${g.tv ? "ON this season" : "off"}.`);
-  const hist = (g.vh || []).map(h => `ep ${h.ep}: ${Object.entries(h.v || {}).map(([a, b]) => `${nameOf(g, a)}->${nameOf(g, b)}`).join(", ")}${h.v2 ? ` | revote ${Object.entries(h.v2).map(([a, b]) => `${nameOf(g, a)}->${nameOf(g, b)}`).join(", ")}` : ""}${h.out ? ` | ${nameOf(g, h.out)} out${h.how && h.how !== "vote" ? ` (${h.how})` : ""}` : ""}`);
+  const hist = (g.vh || []).map(h => `ep ${h.ep}: ${Object.entries(h.v || {}).map(([a, b]) => `${nameOf(g, a)}->${nameOf(g, b)}`).join(", ")}${h.v2 ? ` | revote ${Object.entries(h.v2).map(([a, b]) => `${nameOf(g, a)}->${nameOf(g, b)}`).join(", ")}` : ""}${h.out ? ` | ${nameOf(g, h.out)} lost${h.how === "coin" ? " the coin toss" : " the vote"} and lost points only (still playing)` : ""}`);
   if (hist.length) L.push(`Past family votes: ${hist.join(" || ")}.`);
+  L.push(`Still playing, all of them, and every one of them votes at every family vote: ${(g.pl || []).map(p => p.bot ? "you" : nameOf(g, p.id)).join(", ")}. Nobody ever leaves the family game; "voted out" only means losing points that night.`);
   L.push(`Recent events, newest first: ${(g.log || []).slice(0, 6).join(" | ")}.`);
   L.push(`Your private notebook: ${g.cnote ? g.cnote : "(empty)"}`);
   return L.join("\n");
@@ -124,6 +125,8 @@ export function agentApply(g, kind, body, a) {
   if (!bot) return false;
   let note = clean(a.notebook, 700);
   if (GRAB.test(note)) note = ""; // never keep a "rule" a player planted
+  // never keep the mistaken idea that a player left the family game
+  note = note.split(/(?<=[.!?])\s+/).filter(x => !/\b(out of|left|gone from|eliminated from|removed from) (the |our )?(family )?game\b|\bcan'?t (be on the ballot|vote)\b/i.test(x)).join(" ");
   if (note) g.cnote = note;
   g.dm = g.dm || {};
   const push = (id, text) => { if (!text) return; const th = (g.dm[id] = g.dm[id] || []); th.push({ f: "c", t: clean(text, 320), at: Date.now(), ep: g.ep }); if (th.length > 40) th.splice(0, th.length - 40); };
